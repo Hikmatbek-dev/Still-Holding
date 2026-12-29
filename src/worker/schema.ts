@@ -56,6 +56,8 @@ CREATE TABLE IF NOT EXISTS push_subs (
   endpoint TEXT NOT NULL UNIQUE,
   keys_json TEXT NOT NULL,
   lang TEXT NOT NULL,
+  wants_launch INTEGER NOT NULL DEFAULT 0,
+  wants_danger INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   last_sent_at INTEGER
 );

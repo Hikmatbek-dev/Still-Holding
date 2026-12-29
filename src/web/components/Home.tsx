@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { HoldFailure, HoldSuccess } from "../../shared/types";
-import { postHold, savedHold, saveHold } from "../client";
+import { getMe, postHold, savedHold, saveHold } from "../client";
 import { useLive } from "../live";
 import { getToken, loadTurnstile } from "../turnstile";
 import type { PageProps } from "./App";
 import { Hands } from "./Hands";
 import { Badges } from "./pages";
+import { Remind } from "./Remind";
+import { Share } from "./Share";
 import { WorldMap } from "./WorldMap";
 
 type Failure = HoldFailure | { ok: false; error: "network" };
@@ -21,7 +23,13 @@ export function Home({ boot, t }: PageProps) {
   const outcome = useRef<HTMLDivElement>(null);
   const { m } = t;
 
-  useEffect(() => setMine(savedHold()), []);
+  const [invited, setInvited] = useState(0);
+
+  useEffect(() => {
+    const saved = savedHold();
+    setMine(saved);
+    if (saved) getMe().then((me) => setInvited(me.invited)).catch(() => undefined);
+  }, []);
 
   const { chain, status } = state;
   // The server decides that a chain is broken; the screen only stops at zero.
@@ -62,6 +70,7 @@ export function Home({ boot, t }: PageProps) {
         <section class="status">
           <h1><span class="lead">{m.home.waitingTitle}</span><time class="figure">{t.countdown(state.launchAt - now)}</time></h1>
           <p>{m.home.waitingNote}</p>
+          <Remind boot={boot} t={t} kind="launch" />
         </section>
       )}
 
@@ -120,6 +129,9 @@ export function Home({ boot, t }: PageProps) {
                 <Badges hand={mine.hand} t={t} />
                 {mine.holding && <p>{t.fill(m.hold.holding, { who: t.who(mine.holding) })}</p>}
                 <p>{m.hold.tomorrow} {mine.streak > 1 && <strong>{t.fill(m.hold.streak, { n: t.n(mine.streak) })}</strong>}</p>
+                {invited > 0 && <p>{t.count(m.share.invited, invited)}</p>}
+                <Share hand={mine.hand} t={t} />
+                <Remind boot={boot} t={t} kind="danger" />
               </div>
             )}
           </div>

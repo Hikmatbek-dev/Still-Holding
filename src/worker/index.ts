@@ -1,5 +1,6 @@
 import { chainOf, handleApi } from "./api";
 import type { Env } from "./env";
+import { handleOg } from "./og";
 import { renderPage, robots, sitemap } from "./pages";
 import { isOwnOrigin } from "./request";
 
@@ -29,8 +30,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
   if (pathname === "/sitemap.xml") return sitemap(env);
   if (pathname === "/robots.txt") return robots(env);
+  if (pathname.startsWith("/og/")) return handleOg(env, ctx, pathname);
   const page = await renderPage(request, env, ctx, url);
-  page.headers.set("content-security-policy", `${CSP}; frame-ancestors 'none'`);
+  page.headers.set("content-security-policy", `${CSP}; frame-ancestors ${pathname === "/embed" ? "*" : "'none'"}`);
   return page;
 }
 

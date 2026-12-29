@@ -1,7 +1,7 @@
 import { isPastDeadline, isSave, nextAllowedAt, nextStreak, utcDay, type Rules } from "../shared/rules";
-import type { ChainInfo, ChainSummary, CountryStats, HoldResult, LastHand, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
+import type { ChainInfo, ChainSummary, CountryStats, DeviceInfo, HoldResult, LastHand, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
 import { SCHEMA } from "./schema";
-import type { ChainEvent, ChainStore, HoldCommand } from "./store";
+import type { ChainEvent, ChainStore, HoldCommand, PushBatch, PushKind, PushSubscriptionInput } from "./store";
 
 const HOUR = 3_600_000;
 /** One hour of margin, because cleanup runs hourly: nothing lives longer than 48 hours. */
@@ -108,7 +108,9 @@ export class SqliteChainStore implements ChainStore {
   private startChain(number: number, startedAt: number): ChainRow {
     this.run("INSERT INTO chains (number, started_at, deadline) VALUES (?, ?, ?)", number, startedAt, startedAt + this.rules.windowMs);
     this.events.push({ type: "started", chain: number });
-    return this.currentChain()!;
+    const chain = this.currentChain()!;
+    if (number === 1) this.queuePush("launch", chain.id, startedAt);
+    return chain;
   }
 
   /** When the store next needs settle() to be called, if ever. */
@@ -116,7 +118,8 @@ export class SqliteChainStore implements ChainStore {
     if (this.pausedAt() !== null) return null;
     const chain = this.currentChain();
     if (!chain) return this.launchAt();
-    return chain.broken_at === null ? chain.deadline + 1 : null;
+    if (chain.broken_at !== null) return null;
+    return this.dangerHandledFor(chain) ? chain.deadline + 1 : chain.deadline - this.rules.dangerMs;
   }
 
   settle(now: number): void {
@@ -127,10 +130,18 @@ export class SqliteChainStore implements ChainStore {
         // A server first deployed after the launch time starts the chain when it wakes up.
         chain = this.startChain(1, Math.max(this.launchAt(), Number(this.getSetting("boot_at"))));
       }
-      if (!chain || chain.broken_at !== null || !isPastDeadline(now, chain.deadline)) return;
+      if (!chain || chain.broken_at !== null) return;
+      if (!isPastDeadline(now, chain.deadline)) {
+        if (chain.deadline - now <= this.rules.dangerMs && !this.dangerHandledFor(chain)) {
+          this.setSetting("danger_for", String(chain.deadline));
+          this.queuePush("danger", chain.id, now);
+        }
+        return;
+      }
       // The break happened at the deadline, however late this runs.
       this.run("UPDATE chains SET broken_at = deadline WHERE id = ?", chain.id);
       this.bestBroken = undefined;
+      this.queuePush("broken", chain.id, now);
       this.events.push({
         type: "broken",
         chain: chain.number,
@@ -139,6 +150,88 @@ export class SqliteChainStore implements ChainStore {
         lastCountry: this.handRow(chain.last_hand_id)?.country ?? null,
       });
     });
+  }
+
+  /** Each deadline is announced as "in danger" once; every new hand makes a new deadline. */
+  private dangerHandledFor(chain: ChainRow): boolean {
+    return this.getSetting("danger_for") === String(chain.deadline);
+  }
+
+  private queuePush(kind: PushKind, chainId: number, now: number): void {
+    this.run("INSERT INTO push_jobs (kind, chain_id, created_at) VALUES (?, ?, ?)", kind, chainId, now);
+  }
+
+  hasPushJobs(): boolean {
+    return this.all("SELECT 1 FROM push_jobs LIMIT 1").length > 0;
+  }
+
+  clearPushJobs(): void {
+    this.run("DELETE FROM push_jobs");
+  }
+
+  subscribe(sub: PushSubscriptionInput, now: number): void {
+    const [launch, danger] = [+(sub.kind === "launch"), +(sub.kind === "danger")];
+    this.run(
+      `INSERT INTO push_subs (device_hash, endpoint, keys_json, lang, wants_launch, wants_danger, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (endpoint) DO UPDATE SET device_hash = excluded.device_hash, keys_json = excluded.keys_json, lang = excluded.lang,
+       wants_launch = MAX(wants_launch, excluded.wants_launch), wants_danger = MAX(wants_danger, excluded.wants_danger)`,
+      sub.deviceHash, sub.endpoint, sub.keysJson, sub.lang, launch, danger, now,
+    );
+  }
+
+  unsubscribe(endpoint: string): void {
+    this.run("DELETE FROM push_subs WHERE endpoint = ?", endpoint);
+  }
+
+  takePushBatch(now: number, limit: number): PushBatch | null {
+    return this.storage.transactionSync(() => {
+      for (;;) {
+        const job = this.all<{ id: number; kind: PushKind; chain_id: number; cursor: number }>("SELECT * FROM push_jobs ORDER BY id LIMIT 1")[0];
+        if (!job) return null;
+        const chain = this.all<ChainRow>("SELECT * FROM chains WHERE id = ?", job.chain_id)[0]!;
+        const subs = this.pushAudience(job.kind, chain, job.cursor, now, limit);
+        if (subs.length === 0) {
+          this.run("DELETE FROM push_jobs WHERE id = ?", job.id);
+          continue;
+        }
+        // Marked before sending: after a crash somebody may miss a message, but nobody gets it twice.
+        this.run("UPDATE push_jobs SET cursor = ? WHERE id = ?", subs.at(-1)!.id, job.id);
+        if (job.kind === "danger") for (const sub of subs) this.run("UPDATE push_subs SET last_sent_at = ? WHERE id = ?", now, sub.id);
+        return { kind: job.kind, chain: this.chainInfo(chain), subs };
+      }
+    });
+  }
+
+  private pushAudience(kind: PushKind, chain: ChainRow, cursor: number, now: number, limit: number): PushBatch["subs"] {
+    const columns = "s.id, s.endpoint, s.keys_json AS keysJson, s.lang FROM push_subs s";
+    if (kind === "launch") return this.all(`SELECT ${columns} WHERE s.id > ? AND s.wants_launch = 1 ORDER BY s.id LIMIT ?`, cursor, limit);
+    if (kind === "broken") {
+      return this.all(
+        `SELECT ${columns} WHERE s.id > ? AND s.wants_danger = 1
+         AND EXISTS (SELECT 1 FROM hands h WHERE h.device_hash = s.device_hash AND h.chain_id = ?) ORDER BY s.id LIMIT ?`,
+        cursor, chain.id, limit,
+      );
+    }
+    // Somebody has saved the chain, or it broke: the alarm is over.
+    if (chain.broken_at !== null || this.pausedAt() !== null || chain.deadline - now > this.rules.dangerMs) return [];
+    // At most one a day, and only to people whose hand would be accepted right now.
+    return this.all(
+      `SELECT ${columns} LEFT JOIN devices d ON d.device_hash = s.device_hash
+       WHERE s.id > ? AND s.wants_danger = 1 AND (s.last_sent_at IS NULL OR s.last_sent_at <= ?)
+       AND (d.last_hold_at IS NULL OR d.last_hold_at <= ?) ORDER BY s.id LIMIT ?`,
+      cursor, now - 24 * HOUR, now - this.rules.cooldownMs, limit,
+    );
+  }
+
+  device(deviceHash: string): DeviceInfo {
+    const row = this.all<{ streak_days: number; invited_count: number; last_hold_at: number }>(
+      "SELECT * FROM devices WHERE device_hash = ?", deviceHash,
+    )[0];
+    return {
+      streak: row?.streak_days ?? 0,
+      invited: row?.invited_count ?? 0,
+      nextAllowedAt: row ? nextAllowedAt(row.last_hold_at, this.rules) : null,
+    };
   }
 
   hold(cmd: HoldCommand): HoldResult {
@@ -218,7 +311,7 @@ export class SqliteChainStore implements ChainStore {
 
     return {
       ok: true,
-      hand: { id, position, chain: chain.number, country: cmd.country, initial: cmd.initial, at: now, isFirst, isSaver: saver },
+      hand: { id, position, chain: chain.number, chainStartedAt: chain.started_at, country: cmd.country, initial: cmd.initial, at: now, isFirst, isSaver: saver },
       holding: previous && { initial: previous.initial, country: previous.country },
       streak,
       nextAllowedAt: nextAllowedAt(now, rules),
@@ -274,13 +367,13 @@ export class SqliteChainStore implements ChainStore {
   }
 
   hand(id: number): PublicHand | null {
-    const row = this.all<HandRow & { number: number }>(
-      "SELECT h.*, c.number FROM hands h JOIN chains c ON c.id = h.chain_id WHERE h.id = ? AND h.flagged = 0",
+    const row = this.all<HandRow & { number: number; started_at: number }>(
+      "SELECT h.*, c.number, c.started_at FROM hands h JOIN chains c ON c.id = h.chain_id WHERE h.id = ? AND h.flagged = 0",
       id,
     )[0];
     if (!row) return null;
     return {
-      id: row.id, position: row.position, chain: row.number, country: row.country, initial: row.initial,
+      id: row.id, position: row.position, chain: row.number, chainStartedAt: row.started_at, country: row.country, initial: row.initial,
       at: row.created_at, isFirst: row.is_first === 1, isSaver: row.is_saver === 1,
     };
   }

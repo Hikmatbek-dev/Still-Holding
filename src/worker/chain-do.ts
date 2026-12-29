@@ -1,12 +1,17 @@
 import { DurableObject } from "cloudflare:workers";
 import { makeRules } from "../shared/rules";
-import type { HoldResult, LiveMessage, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
+import type { DeviceInfo, HoldResult, LiveMessage, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
 import type { Env } from "./env";
 import { SqliteChainStore } from "./sqlite-store";
+import { pushPayload } from "./push-text";
+import { notifyTelegram } from "./telegram";
+import { sendPush, type PushKeys, type Vapid } from "./webpush";
 
 const HOUR = 3_600_000;
 /** A Durable Object accepts at most 32 768 sockets; visitors beyond this number poll instead. */
 const MAX_SOCKETS = 30_000;
+const PUSH_BATCH = 100;
+const PUSH_TTL_SECONDS = { launch: 3600, danger: 600, broken: 86_400 };
 const MAX_HANDS_PER_MESSAGE = 50;
 
 export interface HoldInput {
@@ -60,6 +65,42 @@ export class ChainDO extends DurableObject<Env> {
 
   hand(id: number): PublicHand | null {
     return this.store.hand(id);
+  }
+
+  private hashDevice = (deviceId: string) => sha256(deviceId + this.store.deviceSalt());
+
+  async device(deviceId: string): Promise<DeviceInfo> {
+    return this.store.device(await this.hashDevice(deviceId));
+  }
+
+  async subscribe(sub: { deviceId: string; endpoint: string; keys: PushKeys; lang: string; kind: "launch" | "danger" }): Promise<void> {
+    const deviceHash = await this.hashDevice(sub.deviceId);
+    this.store.subscribe({ ...sub, deviceHash, keysJson: JSON.stringify(sub.keys) }, this.clock());
+  }
+
+  unsubscribe(endpoint: string): void {
+    this.store.unsubscribe(endpoint);
+  }
+
+  private vapid(): Vapid | null {
+    const { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey, CONTACT_EMAIL, DOMAIN } = this.env;
+    return publicKey && privateKey ? { publicKey, privateKey, subject: CONTACT_EMAIL ? `mailto:${CONTACT_EMAIL}` : `https://${DOMAIN}` } : null;
+  }
+
+  /** Notifies one batch of people. The alarm calls it again until nobody is left. */
+  private async sendPushBatch(): Promise<void> {
+    if (!this.store.hasPushJobs()) return;
+    const vapid = this.vapid();
+    if (!vapid) return this.store.clearPushJobs();
+    const batch = this.store.takePushBatch(this.clock(), PUSH_BATCH);
+    if (!batch) return;
+    await Promise.all(
+      batch.subs.map(async (sub) => {
+        const payload = pushPayload(batch.kind, sub.lang, batch.chain);
+        const result = await sendPush(vapid, sub.endpoint, JSON.parse(sub.keysJson) as PushKeys, payload, PUSH_TTL_SECONDS[batch.kind], Date.now());
+        if (result === "gone") this.store.unsubscribe(sub.endpoint);
+      }),
+    );
   }
 
   recent(): RecentHand[] {
@@ -117,7 +158,7 @@ export class ChainDO extends DurableObject<Env> {
   async hold(input: HoldInput): Promise<HoldResult> {
     const DAY = 24 * HOUR;
     const arrival = this.clock();
-    const deviceHash = await sha256(input.deviceId + this.store.deviceSalt());
+    const deviceHash = await this.hashDevice(input.deviceId);
     const today = await sha256(input.ip + this.store.ipSalt(arrival));
     const yesterday = await sha256(input.ip + this.store.ipSalt(arrival - DAY));
     // From here to the end of store.hold() nothing is awaited: requests are handled strictly one by one.
@@ -143,11 +184,16 @@ export class ChainDO extends DurableObject<Env> {
     const now = this.clock();
     this.store.settle(now);
     if (now >= this.cleanupAt) this.cleanupAt = this.store.cleanup(now) ? now + 1000 : now + HOUR;
+    await this.sendPushBatch();
     await this.afterChange();
   }
 
   private async afterChange(): Promise<void> {
-    if (this.store.takeEvents().length > 0) this.queueBroadcast();
+    const events = this.store.takeEvents();
+    if (events.length > 0) {
+      this.queueBroadcast();
+      this.ctx.waitUntil(notifyTelegram(this.env, events));
+    }
     await this.scheduleAlarm();
   }
 
@@ -157,7 +203,8 @@ export class ChainDO extends DurableObject<Env> {
    * do and sets the next one. This saves a storage write on every hand.
    */
   private async scheduleAlarm(): Promise<void> {
-    const wanted = Math.min(this.store.nextSettleAt() ?? Infinity, this.cleanupAt);
+    const pushAt = this.store.hasPushJobs() ? this.clock() : Infinity;
+    const wanted = Math.min(pushAt, this.store.nextSettleAt() ?? Infinity, this.cleanupAt);
     const current = await this.ctx.storage.getAlarm();
     if (current === null || current > wanted) await this.ctx.storage.setAlarm(wanted);
   }

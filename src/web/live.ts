@@ -9,7 +9,7 @@ const POLL_MS = 10_000;
  * The live chain: WebSocket first, polling every 10 seconds while it is down.
  * `now` follows the server's clock; the device's clock only measures time passed.
  */
-export function useLive(initial: PublicState, initialHands: RecentHand[]) {
+export function useLive(initial: PublicState, initialHands: RecentHand[], useSocket = true) {
   const [state, setState] = useState(initial);
   const [hands, setHands] = useState(initialHands);
   const [now, setNow] = useState(initial.serverNow);
@@ -22,7 +22,7 @@ export function useLive(initial: PublicState, initialHands: RecentHand[]) {
     setNow(next.serverNow);
   };
   const refresh = async () => {
-    const [next, recent] = await Promise.all([getState(), getRecent()]);
+    const [next, recent] = await Promise.all([getState(), useSocket ? getRecent() : []]);
     apply(next);
     setHands((known) => appendHands(known, recent));
     setOnline(true);
@@ -55,7 +55,7 @@ export function useLive(initial: PublicState, initialHands: RecentHand[]) {
         retry = setTimeout(connect, Math.min(60_000, 2_000 * 2 ** attempts++) * (0.5 + Math.random()));
       };
     };
-    connect();
+    if (useSocket) connect();
 
     const poll = setInterval(() => {
       if (socket?.readyState === WebSocket.OPEN) {

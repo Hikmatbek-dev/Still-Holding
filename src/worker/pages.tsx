@@ -14,6 +14,9 @@ const languages = Object.entries(all).map(([code, m]) => ({ code, name: m.lang.n
 const ROUTES: Record<string, Page> = {
   "/": "home", "/chains": "chains", "/countries": "countries", "/about": "about", "/privacy": "privacy",
 };
+/** Reachable, but not part of the sitemap. */
+const HIDDEN_ROUTES: Record<string, Page> = { "/embed": "embed",
+};
 
 /** ?lang=, then the visitor's earlier choice, then the browser's languages, then English. */
 export function pickLanguage(request: Request, url: URL): string {
@@ -34,7 +37,7 @@ const escapeHtml = (text: string) =>
 
 function titleOf(boot: Boot, t: I18n): string {
   const { meta } = t.m;
-  if (boot.page === "home") return meta.title;
+  if (boot.page === "home" || boot.page === "embed") return meta.title;
   if (boot.page === "hand") return t.fill(meta.hand, { position: t.n(boot.hand!.position), chain: boot.hand!.chain }) + " · Still Holding";
   return `${meta[boot.page]} · Still Holding`;
 }
@@ -45,10 +48,13 @@ function headOf(boot: Boot, t: I18n, url: URL): string {
   const description = escapeHtml(t.m.meta.description);
   // The bare address picks a language by itself, so it is the x-default.
   const canonical = url.searchParams.has("lang") ? `${base}?lang=${boot.lang}` : base;
+  // A shared invitation shows the hand of the person who sent it.
+  const sharedHand = boot.hand?.id ?? parseHandId(url.searchParams.get("from"));
+  const image = `https://${boot.domain}/og/${sharedHand ? `h/${sharedHand}` : "live"}.png`;
   return [
     `<title>${title}</title>`,
     `<meta name="description" content="${description}">`,
-    ...(boot.page === "notFound"
+    ...(boot.page === "notFound" || boot.page === "embed"
       ? [`<meta name="robots" content="noindex">`]
       : [
           `<link rel="canonical" href="${canonical}">`,
@@ -60,6 +66,9 @@ function headOf(boot: Boot, t: I18n, url: URL): string {
     `<meta property="og:title" content="${title}">`,
     `<meta property="og:description" content="${description}">`,
     `<meta property="og:url" content="${base}">`,
+    `<meta property="og:image" content="${image}">`,
+    `<meta property="og:image:width" content="1200">`,
+    `<meta property="og:image:height" content="630">`,
     `<meta name="twitter:card" content="summary_large_image">`,
   ].join("\n    ");
 }
@@ -70,7 +79,7 @@ export async function renderPage(request: Request, env: Env, ctx: ExecutionConte
   const lang = pickLanguage(request, url);
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/$/, "") : url.pathname;
   const boot: Boot = {
-    page: ROUTES[path] ?? "notFound",
+    page: ROUTES[path] ?? HIDDEN_ROUTES[path] ?? "notFound",
     path,
     lang,
     languages,
@@ -78,6 +87,7 @@ export async function renderPage(request: Request, env: Env, ctx: ExecutionConte
     regions: (regions as Record<string, Record<string, string>>)[lang]!,
     domain: env.DOMAIN,
     turnstileSiteKey: env.TURNSTILE_SITE_KEY,
+    vapidPublicKey: env.VAPID_PUBLIC_KEY ?? "",
     contactEmail: env.CONTACT_EMAIL ?? "",
   };
   const handId = parseHandId(path.match(/^\/h\/(\d+)$/)?.[1]);
@@ -85,6 +95,7 @@ export async function renderPage(request: Request, env: Env, ctx: ExecutionConte
     const hand = await getHand(env, handId);
     if (hand) Object.assign(boot, { page: "hand", hand } satisfies Partial<Boot>);
   }
+  if (boot.page === "embed") boot.state = await getState(env, ctx);
   if (boot.page === "home") [boot.state, boot.recent] = await Promise.all([getState(env, ctx), getRecent(env, ctx)]);
   if (boot.page === "chains" || boot.page === "countries") boot.stats = await getStats(env, ctx);
 
@@ -108,7 +119,7 @@ export async function renderPage(request: Request, env: Env, ctx: ExecutionConte
     "content-language": lang,
     vary: "accept-language, cookie",
   });
-  if (url.searchParams.get("lang") === lang) headers.append("set-cookie", `lang=${lang}; Path=/; Max-Age=31536000; SameSite=Lax`);
+  if (boot.page !== "embed" && url.searchParams.get("lang") === lang) headers.append("set-cookie", `lang=${lang}; Path=/; Max-Age=31536000; SameSite=Lax`);
   return new Response(html, { status: boot.page === "notFound" ? 404 : 200, headers });
 }
 

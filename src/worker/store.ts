@@ -1,4 +1,4 @@
-import type { HoldResult, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
+import type { ChainInfo, DeviceInfo, HoldResult, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
 
 export interface HoldCommand {
   now: number;
@@ -19,6 +19,22 @@ export type ChainEvent =
   | { type: "record"; chain: number; durationMs: number; hands: number }
   | { type: "milestone"; chain: number; hands: number };
 
+export type PushKind = "launch" | "danger" | "broken";
+
+export interface PushSubscriptionInput {
+  deviceHash: string;
+  endpoint: string;
+  keysJson: string;
+  lang: string;
+  kind: "launch" | "danger";
+}
+
+export interface PushBatch {
+  kind: PushKind;
+  chain: ChainInfo;
+  subs: { id: number; endpoint: string; keysJson: string; lang: string }[];
+}
+
 type Awaitable<T> = T | Promise<T>;
 
 /**
@@ -32,6 +48,11 @@ export interface ChainStore {
   hold(cmd: HoldCommand): Awaitable<HoldResult>;
   state(now: number): Awaitable<PublicState>;
   hand(id: number): Awaitable<PublicHand | null>;
+  device(deviceHash: string): Awaitable<DeviceInfo>;
+  subscribe(sub: PushSubscriptionInput, now: number): Awaitable<void>;
+  unsubscribe(endpoint: string): Awaitable<void>;
+  /** The next people to notify, already marked as notified; null when nobody is left. */
+  takePushBatch(now: number, limit: number): Awaitable<PushBatch | null>;
   /** The latest hands, oldest first. */
   recent(limit: number): Awaitable<RecentHand[]>;
   stats(now: number): Awaitable<Stats>;

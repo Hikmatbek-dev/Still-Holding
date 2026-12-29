@@ -87,6 +87,11 @@ export function AboutPage({ boot, t }: PageProps) {
     <article>
       <h1>{about.title}</h1>
       <Sections sections={about.sections} />
+      <section>
+        <h2>{about.embed}</h2>
+        <p>{about.embedNote}</p>
+        <pre tabIndex={0}>{`<iframe src="https://${boot.domain}/embed" width="320" height="150" style="border:0" title="Still Holding"></iframe>`}</pre>
+      </section>
       {boot.contactEmail && (
         <p><a href={`mailto:${boot.contactEmail}`}>{t.fill(about.contact, { email: boot.contactEmail })}</a></p>
       )}

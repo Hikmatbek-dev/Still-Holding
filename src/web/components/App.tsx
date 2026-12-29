@@ -1,5 +1,6 @@
 import type { Boot } from "../../shared/boot";
 import { makeI18n, type I18n } from "../../shared/i18n";
+import { Embed } from "./Embed";
 import { Home } from "./Home";
 import { AboutPage, ChainsPage, CountriesPage, HandPage, NotFoundPage, PrivacyPage } from "./pages";
 
@@ -11,6 +12,7 @@ const PAGES = {
   privacy: PrivacyPage,
   hand: HandPage,
   notFound: NotFoundPage,
+  embed: Embed,
 };
 
 export interface PageProps {
@@ -22,6 +24,7 @@ export function App({ boot }: { boot: Boot }) {
   const t = makeI18n(boot.lang, boot.messages, boot.regions);
   const { nav } = t.m;
   const Page = PAGES[boot.page];
+  if (boot.page === "embed") return <Page boot={boot} t={t} />;
   const link = (href: string, label: string) => (
     <a href={href} aria-current={boot.path === href ? "page" : undefined}>{label}</a>
   );
