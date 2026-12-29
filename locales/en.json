@@ -5,11 +5,11 @@
     "og": "en_US"
   },
   "meta": {
-    "title": "Still Holding: humanity's chain",
+    "title": "Still Holding: one live chain for all of humanity",
     "description": "One live chain for the whole world. Press Hold on once a day and become its next link. If nobody joins for 60 minutes, it breaks.",
-    "chains": "Every chain so far",
-    "countries": "Countries",
-    "about": "What is Still Holding?",
+    "chains": "The history of every chain",
+    "countries": "Which countries are holding the chain",
+    "about": "What is Still Holding? Rules and questions",
     "privacy": "Privacy",
     "hand": "Hand #{position} of Chain #{chain}",
     "notFound": "Page not found",
@@ -17,8 +17,10 @@
       "chains": "Every chain humanity has held on Still Holding: when it started, how long it lasted, how many hands and countries joined, and where the last hand came from.",
       "countries": "Which countries are holding the chain on Still Holding: hands today, hands in total and how often each country saved the chain in its last minutes.",
       "about": "How Still Holding works: one chain for the whole world, one press a day, 60 minutes until it breaks. The rules, the start time and answers to common questions.",
-      "privacy": "What Still Holding stores and what it never does: no accounts, no names, no raw IP addresses. The map shows countries only."
-    }
+      "privacy": "What Still Holding stores and what it never does: no accounts, no names, no raw IP addresses. The map shows countries only.",
+      "newYear": "The exact order in which every country enters 2027: from Kiritimati on December 31 at 10:00 UTC to American Samoa 25 hours later, with UTC and New York times."
+    },
+    "newYear": "Which country enters 2027 first? All midnights in order"
   },
   "nav": {
     "home": "The chain",
@@ -27,7 +29,8 @@
     "about": "About",
     "privacy": "Privacy",
     "language": "Language",
-    "madeBy": "Designed by {maker} in Uzbekistan"
+    "madeBy": "Designed by {maker} in Uzbekistan",
+    "newYear": "Who enters 2027 first?"
   },
   "days": "{n}d",
   "home": {
@@ -284,5 +287,45 @@
     "empty": "No visitors yet.",
     "note": "One device counts once a day. Days are in UTC.",
     "map": "Map of visitors by country"
+  },
+  "newYear": {
+    "title": "Which country enters 2027 first?",
+    "lead": [
+      "Kiribati does. In its Line Islands, with Kiritimati, 2027 begins on December 31, 2026 at 10:00 UTC, which is 5:00 a.m. in New York and 10:00 a.m. in London.",
+      "The new year then moves around the Earth in {count} steps. 25 hours later it reaches the last people, in American Samoa and Niue."
+    ],
+    "yours": "2027 reaches you in",
+    "here": "It is already 2027 where you are.",
+    "order": "All midnights in order",
+    "utc": "UTC",
+    "local": "New York",
+    "places": "Countries",
+    "zone": "Time zone",
+    "before": "Dec 31",
+    "after": "Jan 1",
+    "note": "A country with several time zones appears once for each of them. Source: the IANA time zone database.",
+    "chain": "At the first of these midnights humanity starts one chain together.",
+    "go": "See the chain",
+    "questions": {
+      "title": "Questions",
+      "items": [
+        {
+          "q": "Which country is the last to enter 2027?",
+          "a": "American Samoa, a territory of the USA, and Niue. They use UTC−11, so 2027 begins there on January 1 at 11:00 UTC. Only the uninhabited Baker and Howland islands are later, by one hour."
+        },
+        {
+          "q": "How long does it take until it is 2027 everywhere?",
+          "a": "25 hours, from Kiritimati to American Samoa. With the uninhabited islands at UTC−12 it is 26 hours."
+        },
+        {
+          "q": "Is Kiritimati the same as Christmas Island?",
+          "a": "It is also called Christmas Island, but it is not the Australian Christmas Island in the Indian Ocean. Kiritimati belongs to Kiribati and lies in the Pacific."
+        },
+        {
+          "q": "When does New Zealand enter 2027?",
+          "a": "Its Chatham Islands on December 31 at 10:15 UTC and the rest of the country at 11:00 UTC. Kiribati is ahead of both."
+        }
+      ]
+    }
   }
 }

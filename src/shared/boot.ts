@@ -1,7 +1,7 @@
 import type { Messages } from "./i18n";
 import type { PublicHand, PublicState, RecentHand, Stats } from "./types";
 
-export type Page = "home" | "chains" | "countries" | "about" | "privacy" | "hand" | "embed" | "admin" | "notFound";
+export type Page = "home" | "newYear" | "chains" | "countries" | "about" | "privacy" | "hand" | "embed" | "admin" | "notFound";
 
 /** Everything a page needs. The server renders with it and sends it along for the browser to take over. */
 export interface Boot {

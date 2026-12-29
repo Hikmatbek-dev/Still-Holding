@@ -3,6 +3,7 @@ import type { HoldFailure, HoldSuccess } from "../../shared/types";
 import { getMe, postHold, savedHold, saveHold } from "../client";
 import { useLive } from "../live";
 import { getToken, loadTurnstile } from "../turnstile";
+import { localPath } from "../../shared/routes";
 import type { PageProps } from "./App";
 import { Chain } from "./Chain";
 import { Badges } from "./pages";
@@ -66,7 +67,7 @@ export function Home({ boot, t }: PageProps) {
   const intro = (
     <section class="intro">
       {m.home.intro.map((text) => <p key={text}>{text}</p>)}
-      <p><a href="/about">{m.home.more}</a></p>
+      <p><a href={localPath("/about", boot.lang)}>{m.home.more}</a></p>
     </section>
   );
 
@@ -75,7 +76,7 @@ export function Home({ boot, t }: PageProps) {
       {status === "waiting" && (
         <section class="status">
           <h1><span class="lead">{m.home.waitingTitle}</span><time class="figure">{t.countdown(state.launchAt - now)}</time></h1>
-          <p>{m.home.waitingNote}</p>
+          <p>{m.home.waitingNote} <a href={localPath("/new-year-2027", boot.lang)}>{m.newYear.order}</a></p>
         </section>
       )}
 

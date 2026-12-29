@@ -169,3 +169,15 @@ pre { margin: 0; padding: 1rem; background: var(--raised); border-radius: 0.6rem
 .sums dt { color: var(--quiet); }
 .sums dd { margin: 0; font-size: 2rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .admin tbody th { white-space: normal; }
+
+.midnights td { vertical-align: top; font-variant-numeric: tabular-nums; }
+.midnights td:last-child { white-space: normal; min-width: 11rem; }
+.midnights .arrived td { color: var(--accent); }
+.chain-link { margin: 1.5rem 0 2.5rem; font-size: 1.125rem; }
+@media (max-width: 40rem) {
+  .midnights thead { display: none; }
+  .midnights tr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.15rem 1rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
+  .midnights td { padding: 0; border: 0; color: var(--quiet); }
+  .midnights td:last-child { order: -1; width: 100%; color: var(--text); font-size: 1.0625rem; }
+  .midnights td[data-label]::before { content: attr(data-label) " "; }
+}

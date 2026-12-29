@@ -2,6 +2,8 @@
 
 > Humanity is still holding. Don't let go.
 
+**[still.cdctf.uz](https://still.cdctf.uz/)** · [Which country enters 2027 first?](https://still.cdctf.uz/new-year-2027)
+
 One live chain for the whole world. Anyone can press **Hold on** once a day and
 become its next link. If nobody joins for 60 minutes, the chain breaks and goes
 into history.

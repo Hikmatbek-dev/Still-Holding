@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } f
 import { createServer } from "vite";
 
 const OUT = "dist/static";
-const PAGES = { home: "/", about: "/about", privacy: "/privacy", chains: "/chains", countries: "/countries", embed: "/embed", admin: "/admin" };
+const PAGES = { home: "/", "new-year-2027": "/new-year-2027", about: "/about", privacy: "/privacy", chains: "/chains", countries: "/countries", embed: "/embed", admin: "/admin" };
 const production = readFileSync("wrangler.toml", "utf8").split("[env.production.vars]")[1].split("\n[")[0];
 const setting = (name) => production.match(new RegExp(`^${name} = "(.*)"`, "m"))[1];
 
@@ -33,9 +33,8 @@ mkdirSync(`${OUT}/og`);
 cpSync("vercel/og-live.png", `${OUT}/og/live.png`);
 
 const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
-const { renderPage, robots, sitemap } = await vite.ssrLoadModule("/@fs" + process.cwd() + "/src/worker/pages.tsx");
+const { llms, renderPage, robots, sitemap } = await vite.ssrLoadModule("/@fs" + process.cwd() + "/src/worker/pages.tsx");
 const render = async (path, lang) => {
-  // The language comes from a cookie, so that canonical links stay as they are on the live site.
   const url = new URL(path, `https://${env.DOMAIN}`);
   return (await renderPage(new Request(url, { headers: { cookie: `lang=${lang}` } }), env, { waitUntil: () => undefined }, url)).text();
 };
@@ -47,5 +46,6 @@ for (const file of readdirSync("locales")) {
   writeFileSync(`${OUT}/_pages/${lang}/404.html`, await render("/__PATH__", lang));
 }
 writeFileSync(`${OUT}/robots.txt`, await robots(env).text());
+writeFileSync(`${OUT}/llms.txt`, await llms(env).text());
 writeFileSync(`${OUT}/sitemap.xml`, await sitemap(env).text());
 await vite.close();

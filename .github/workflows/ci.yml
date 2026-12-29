@@ -42,3 +42,21 @@ jobs:
             exit 0
           fi
           npm run deploy:staging
+
+  # Tells Bing, Yandex and the other IndexNow search engines which pages to read again.
+  # The key is public: it only proves that we own the site.
+  indexnow:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      SITE: https://still.cdctf.uz
+      KEY: 16662b387d1cd81538f162897a8c6d61
+    steps:
+      - name: Send the sitemap's addresses
+        run: |
+          for i in $(seq 20); do curl -sf "$SITE/$KEY.txt" | grep -q "$KEY" && break; sleep 15; done
+          curl -sf "$SITE/sitemap.xml" | grep -o '<loc>[^<]*' | sed 's/<loc>//' \
+            | jq -Rn --arg key "$KEY" --arg host "${SITE#https://}" '{host: $host, key: $key, urlList: [inputs]}' > urls.json
+          curl -s -o reply.txt -w 'IndexNow answered %{http_code}\n' -H 'content-type: application/json; charset=utf-8' -d @urls.json https://api.indexnow.org/indexnow
+          cat reply.txt

@@ -1,4 +1,5 @@
 import type { ChainSummary } from "../../shared/types";
+import { localPath } from "../../shared/routes";
 import type { PageProps } from "./App";
 
 const heldFor = (chain: ChainSummary, now: number) => (chain.brokenAt ?? now) - chain.startedAt;
@@ -81,18 +82,20 @@ const Sections = ({ sections }: { sections: { title: string; body: string[] }[] 
   </>
 );
 
+export const Questions = ({ title, items }: { title: string; items: { q: string; a: string }[] }) => (
+  <section class="questions">
+    <h2>{title}</h2>
+    {items.map(({ q, a }) => <div key={q}><h3>{q}</h3><p>{a}</p></div>)}
+  </section>
+);
+
 export function AboutPage({ boot, t }: PageProps) {
   const { about } = t.m;
   return (
     <article>
       <h1>{about.title}</h1>
       <Sections sections={about.sections} />
-      <section class="questions">
-        <h2>{about.questions.title}</h2>
-        {about.questions.items.map(({ q, a }) => (
-          <div key={q}><h3>{q}</h3><p>{a}</p></div>
-        ))}
-      </section>
+      <Questions {...about.questions} />
       <section>
         <h2>{about.embed}</h2>
         <p>{about.embedNote}</p>
@@ -120,7 +123,7 @@ export function HandPage({ boot, t }: PageProps) {
       <h1>{t.fill(text.title, { position: t.n(hand.position) })}</h1>
       <p>{t.fill(text.from, { who: t.who(hand), chain: hand.chain, time: t.dateTime(hand.at) })}</p>
       <Badges hand={hand} t={t} />
-      <a class="button" href={`/?from=${hand.id}`}>{text.cta}</a>
+      <a class="button" href={`${localPath("/", t.lang)}?from=${hand.id}`}>{text.cta}</a>
     </div>
   );
 }
@@ -141,7 +144,7 @@ export function NotFoundPage({ t }: PageProps) {
     <div class="hand-page lost">
       <h1>{text.title}</h1>
       <p>{text.body}</p>
-      <a class="button" href="/">{text.back}</a>
+      <a class="button" href={localPath("/", t.lang)}>{text.back}</a>
     </div>
   );
 }

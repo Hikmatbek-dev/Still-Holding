@@ -50,10 +50,10 @@ it("renders the page on the server in the visitor's language", async () => {
 
 it("serves every page, and 404 for unknown ones", async () => {
   await launch();
-  for (const path of ["/chains", "/countries", "/about", "/privacy", "/sitemap.xml", "/robots.txt"]) {
+  for (const path of ["/chains", "/countries", "/about", "/privacy", "/new-year-2027", "/ru", "/uz/about", "/sitemap.xml", "/robots.txt", "/llms.txt"]) {
     expect((await SELF.fetch(url(path))).status, path).toBe(200);
   }
-  for (const path of ["/nope", "/h/999999", "/h/x"]) expect((await SELF.fetch(url(path))).status, path).toBe(404);
+  for (const path of ["/nope", "/h/999999", "/h/x", "/ru/nope", "/en/about", "/uz/embed"]) expect((await SELF.fetch(url(path))).status, path).toBe(404);
 });
 
 it("pushes new hands over the WebSocket, at most one message a second", async () => {
@@ -119,16 +119,39 @@ describe("pages on another host", () => {
 describe("what search engines read", () => {
   const page = async (path: string) => (await SELF.fetch(url(path))).text();
   const data = (html: string) =>
-    [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]!) as Record<string, unknown>);
+    [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].flatMap((m) => (JSON.parse(m[1]!) as { "@graph": Record<string, unknown>[] })["@graph"]);
   it("explains the idea on the first page and answers questions on /about", async () => {
     expect(await page("/?lang=en")).toContain("one live chain for all of humanity");
     const about = await page("/about?lang=en");
-    const [faq] = data(about);
+    const faq = data(about).find((fact) => fact["@type"] === "FAQPage");
     expect(faq!["@type"]).toBe("FAQPage");
     for (const { name } of faq!.mainEntity as { name: string }[]) expect(about).toContain(`<h3>${name}</h3>`);
   });
+  it("gives every language an address of its own", async () => {
+    const canonical = async (path: string, headers = {}) =>
+      (await (await SELF.fetch(url(path), { headers })).text()).match(/<html lang="(\w+)">[^]*rel="canonical" href="https?:\/\/[^/]*([^"]*)"/)!.slice(1);
+    expect(await canonical("/uz/about")).toEqual(["uz", "/uz/about"]);
+    expect(await canonical("/about")).toEqual(["en", "/about"]);
+    expect(await canonical("/about", { "accept-language": "ru" })).toEqual(["ru", "/ru/about"]);
+    expect(await canonical("/?lang=uz")).toEqual(["uz", "/uz"]);
+    const html = await page("/uz/about");
+    expect(html).toContain('hreflang="en" href="https://localhost:8787/about"');
+    expect(html).toContain('<a href="/uz/chains">');
+    // Everything in the sitemap names itself as the canonical address.
+    const listed = [...(await page("/sitemap.xml")).matchAll(/<loc>https:\/\/[^/]*([^<]*)/g)].map((m) => m[1]!);
+    expect(listed).toHaveLength(18);
+    for (const path of listed) expect((await canonical(path))[1], path).toBe(path);
+  });
+  it("lists the midnights of 2027 from the first to the last", async () => {
+    const html = await page("/uz/new-year-2027");
+    const rows = [...html.matchAll(/<tr><td[^>]*>(.*?)<\/td><td[^>]*>(.*?)<\/td><td>(.*?)<\/td><td>(.*?)<\/td>/g)].map((m) => m.slice(1));
+    expect(rows).toHaveLength(37);
+    expect(rows[0]).toEqual(["31-dek, 10:00", "31-dek, 15:00", "UTC+14", "Kiribati"]);
+    expect(rows.find((row) => row[3]!.includes("Oʻzbekiston"))!.slice(0, 3)).toEqual(["31-dek, 19:00", "1-yan, 00:00", "UTC+5"]);
+    expect(rows.at(-1)!.slice(0, 3)).toEqual(["1-yan, 11:00", "1-yan, 16:00", "UTC−11"]);
+  });
   it("describes every page differently", async () => {
-    const texts = await Promise.all(["/", "/about", "/chains", "/countries", "/privacy"].map(async (p) => (await page(p)).match(/name="description" content="([^"]*)"/)![1]));
+    const texts = await Promise.all(["/", "/about", "/chains", "/countries", "/privacy", "/new-year-2027"].map(async (p) => (await page(p)).match(/name="description" content="([^"]*)"/)![1]));
     expect(new Set(texts).size).toBe(texts.length);
   });
 });

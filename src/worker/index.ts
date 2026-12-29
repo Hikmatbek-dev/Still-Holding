@@ -2,7 +2,7 @@ import { handleAdmin } from "./admin";
 import { chainOf, handleApi } from "./api";
 import type { Env } from "./env";
 import { handleOg } from "./og";
-import { renderPage, robots, sitemap } from "./pages";
+import { llms, renderPage, robots, sitemap } from "./pages";
 import { clientOf, isOwnOrigin } from "./request";
 
 export { ChainDO } from "./chain-do";
@@ -41,6 +41,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (pathname === "/ws") return isOwnOrigin(request, env) ? chainOf(env).fetch(request) : new Response("Forbidden", { status: 403 });
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
   if (pathname === "/sitemap.xml") return sitemap(env);
+  if (pathname === "/llms.txt") return llms(env);
   if (pathname === "/robots.txt") return robots(env);
   if (pathname.startsWith("/og/")) return handleOg(env, ctx, pathname);
   const page = await renderPage(request, env, ctx, url);

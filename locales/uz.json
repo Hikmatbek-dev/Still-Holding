@@ -5,11 +5,11 @@
     "og": "uz_UZ"
   },
   "meta": {
-    "title": "Still Holding: insoniyat zanjiri",
+    "title": "Still Holding: butun insoniyat uchun bitta jonli zanjir",
     "description": "Butun dunyo uchun bitta jonli zanjir. Kuniga bir marta «Ushlayman» tugmasini bosing va keyingi halqa boʻling. 60 daqiqa hech kim qoʻshilmasa, zanjir uziladi.",
-    "chains": "Barcha zanjirlar",
-    "countries": "Davlatlar",
-    "about": "Still Holding nima?",
+    "chains": "Barcha zanjirlar tarixi",
+    "countries": "Zanjirni qaysi davlatlar ushlab turibdi",
+    "about": "Still Holding nima? Qoidalar va savollar",
     "privacy": "Maxfiylik",
     "hand": "#{position}-qoʻl, #{chain}-zanjir",
     "notFound": "Sahifa topilmadi",
@@ -17,8 +17,10 @@
       "chains": "Still Holding saytida insoniyat ushlagan barcha zanjirlar: qachon boshlangan, qancha turgan, nechta qoʻl va davlat qoʻshilgan, oxirgi qoʻl qayerdan boʻlgan.",
       "countries": "Still Holding zanjirini qaysi davlatlar ushlab turibdi: bugungi qoʻllar, jami qoʻllar va davlat zanjirni oxirgi daqiqalarda necha marta qutqargani.",
       "about": "Still Holding qanday ishlaydi: butun dunyoga bitta zanjir, kuniga bitta bosish, uzilishgacha 60 daqiqa. Qoidalar, boshlanish vaqti va koʻp beriladigan savollar.",
-      "privacy": "Still Holding nimani saqlaydi va nimani hech qachon saqlamaydi: akkaunt, ism va ochiq IP manzil yoʻq. Xaritada faqat davlatlar koʻrinadi."
-    }
+      "privacy": "Still Holding nimani saqlaydi va nimani hech qachon saqlamaydi: akkaunt, ism va ochiq IP manzil yoʻq. Xaritada faqat davlatlar koʻrinadi.",
+      "newYear": "Davlatlar 2027-yilga qaysi tartibda kiradi: Kiritimatida 31-dekabr, Toshkent vaqti bilan 15:00 dan 25 soat keyin Amerika Samoasigacha. Aniq vaqtlar roʻyxati."
+    },
+    "newYear": "2027-yil birinchi boʻlib qaysi davlatga kiradi? Barcha yarim tunlar"
   },
   "nav": {
     "home": "Zanjir",
@@ -27,7 +29,8 @@
     "about": "Loyiha haqida",
     "privacy": "Maxfiylik",
     "language": "Til",
-    "madeBy": "Dizayn: {maker}, Oʻzbekiston"
+    "madeBy": "Dizayn: {maker}, Oʻzbekiston",
+    "newYear": "2027 birinchi qayerga kiradi?"
   },
   "days": "{n} kun",
   "home": {
@@ -281,5 +284,45 @@
     "empty": "Hali hech kim kirmagan.",
     "note": "Bitta qurilma kuniga bir marta sanaladi. Kunlar UTC boʻyicha.",
     "map": "Kirganlar xaritasi, davlatlar boʻyicha"
+  },
+  "newYear": {
+    "title": "2027-yil birinchi boʻlib qaysi davlatga kiradi?",
+    "lead": [
+      "Kiribatiga. Uning Kiritimati joylashgan Layn orollarida 2027-yil 2026-yil 31-dekabr kuni 10:00 UTC da, Toshkent vaqti bilan 15:00 da boshlanadi.",
+      "Keyin yangi yil Yer yuzini {count} bosqichda aylanib chiqadi. 25 soatdan keyin u oxirgi odamlarga, Amerika Samoasi va Niuega yetib boradi."
+    ],
+    "yours": "2027-yil sizga yetib kelishiga qoldi",
+    "here": "Sizda allaqachon 2027-yil.",
+    "order": "Barcha yarim tunlar tartib bilan",
+    "utc": "UTC",
+    "local": "Toshkent",
+    "places": "Davlatlar",
+    "zone": "Vaqt mintaqasi",
+    "before": "31-dek",
+    "after": "1-yan",
+    "note": "Bir necha vaqt mintaqasi bor davlat har birida alohida koʻrsatilgan. Manba: IANA vaqt mintaqalari bazasi.",
+    "chain": "Shu yarim tunlarning birinchisida insoniyat bitta umumiy zanjirni boshlaydi.",
+    "go": "Zanjirni koʻrish",
+    "questions": {
+      "title": "Savollar",
+      "items": [
+        {
+          "q": "Oʻzbekistonga 2027-yil qachon kiradi?",
+          "a": "31-dekabr kuni 19:00 UTC da, yaʼni Toshkentda yarim tunda. Bu Kiritimatidan 9 soat keyin."
+        },
+        {
+          "q": "2027-yilga eng oxirida qaysi davlat kiradi?",
+          "a": "AQSH hududi boʻlgan Amerika Samoasi va Niue. Ularda vaqt UTC−11, shuning uchun 2027-yil 1-yanvar kuni 11:00 UTC da, Toshkent vaqti bilan 16:00 da boshlanadi. Faqat odam yashamaydigan Beyker va Haulend orollari bir soat keyin kiradi."
+        },
+        {
+          "q": "2027-yil butun dunyoga necha soatda yetib boradi?",
+          "a": "25 soatda, Kiritimatidan Amerika Samoasigacha. UTC−12 dagi odam yashamaydigan orollar bilan 26 soat."
+        },
+        {
+          "q": "Kiritimati qayerda?",
+          "a": "Tinch okeanida, Kiribati davlatida. Uni Rojdestvo oroli ham deyishadi, lekin bu Hind okeanidagi Avstraliyaga qarashli Rojdestvo oroli emas."
+        }
+      ]
+    }
   }
 }
