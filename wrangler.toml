@@ -2,7 +2,6 @@ name = "still-holding"
 main = "src/worker/index.ts"
 compatibility_date = "2026-08-01"
 
-# Top level = local development. Named environments do not inherit vars or bindings.
 [assets]
 directory = "dist/client"
 binding = "ASSETS"
@@ -10,18 +9,40 @@ html_handling = "none"
 not_found_handling = "none"
 run_worker_first = ["/*", "!/assets/*", "!/icons/*"]
 
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChainDO"]
+
+# Local development. Named environments do not inherit vars or bindings.
 [vars]
 ENVIRONMENT = "dev"
 DOMAIN = "localhost:8787"
+LAUNCH_AT = "2026-12-01T00:00:00Z"
+TURNSTILE_SITE_KEY = ""
+
+[[durable_objects.bindings]]
+name = "CHAIN"
+class_name = "ChainDO"
 
 [env.staging]
 name = "still-holding-staging"
 [env.staging.vars]
 ENVIRONMENT = "staging"
 DOMAIN = "staging.example.com"
+LAUNCH_AT = "2026-12-01T00:00:00Z"
+# Cloudflare's public test key: always passes.
+TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
+[[env.staging.durable_objects.bindings]]
+name = "CHAIN"
+class_name = "ChainDO"
 
 [env.production]
 name = "still-holding"
 [env.production.vars]
 ENVIRONMENT = "production"
 DOMAIN = "example.com"
+LAUNCH_AT = "2026-12-31T10:00:00Z"
+TURNSTILE_SITE_KEY = ""
+[[env.production.durable_objects.bindings]]
+name = "CHAIN"
+class_name = "ChainDO"

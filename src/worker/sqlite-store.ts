@@ -1,0 +1,305 @@
+import { isPastDeadline, isSave, nextAllowedAt, nextStreak, utcDay, type Rules } from "../shared/rules";
+import type { ChainInfo, HoldResult, LastHand, PublicHand, PublicState } from "../shared/types";
+import { SCHEMA } from "./schema";
+import type { ChainEvent, ChainStore, HoldCommand } from "./store";
+
+const HOUR = 3_600_000;
+/** One hour of margin, because cleanup runs hourly: nothing lives longer than 48 hours. */
+const IP_RETENTION = 47 * HOUR;
+const CLEANUP_BATCH = 5_000;
+const MILESTONE = 10_000;
+
+type ChainRow = {
+  id: number;
+  number: number;
+  started_at: number;
+  deadline: number;
+  broken_at: number | null;
+  hands_count: number;
+  countries_count: number;
+  last_position: number;
+  last_hand_id: number | null;
+  record_flag: number;
+};
+
+type HandRow = {
+  id: number;
+  chain_id: number;
+  position: number;
+  created_at: number;
+  country: string;
+  initial: string | null;
+  device_hash: string;
+  is_saver: number;
+  is_first: number;
+  flagged: number;
+};
+
+const isKnownCountry = (country: string) => country !== "XX";
+
+const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+
+/** ChainStore on Durable Object SQLite. All methods are synchronous, so nothing can interleave with them. */
+export class SqliteChainStore implements ChainStore {
+  private events: ChainEvent[] = [];
+  private bestBroken: PublicState["record"] | undefined;
+
+  constructor(
+    private readonly storage: DurableObjectStorage,
+    private readonly rules: Rules,
+    private readonly defaultLaunchAt: number,
+    bootAt: number,
+  ) {
+    storage.sql.exec(SCHEMA);
+    if (this.getSetting("boot_at") === null) this.setSetting("boot_at", String(bootAt));
+  }
+
+  private all<T extends Record<string, SqlStorageValue>>(sql: string, ...args: SqlStorageValue[]): T[] {
+    return this.storage.sql.exec<T>(sql, ...args).toArray();
+  }
+
+  private run(sql: string, ...args: SqlStorageValue[]): void {
+    this.storage.sql.exec(sql, ...args);
+  }
+
+  getSetting(key: string): string | null {
+    return this.all<{ value: string }>("SELECT value FROM settings WHERE key = ?", key)[0]?.value ?? null;
+  }
+
+  private setSetting(key: string, value: string): void {
+    this.run("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", key, value);
+  }
+
+  /** Secret salt for device hashes, created once and never sent anywhere. */
+  deviceSalt(): string {
+    let salt = this.getSetting("device_salt");
+    if (salt === null) this.setSetting("device_salt", (salt = randomHex()));
+    return salt;
+  }
+
+  /** The IP salt of a UTC day. Deleted after 48 hours, which makes old hashes meaningless. */
+  ipSalt(now: number): string {
+    const day = utcDay(now);
+    const row = this.all<{ salt: string }>("SELECT salt FROM salts WHERE day = ?", day)[0];
+    if (row) return row.salt;
+    const salt = randomHex();
+    this.run("INSERT INTO salts (day, salt) VALUES (?, ?)", day, salt);
+    return salt;
+  }
+
+  launchAt(): number {
+    return Number(this.getSetting("launch_at") ?? this.defaultLaunchAt);
+  }
+
+  pausedAt(): number | null {
+    const value = this.getSetting("paused_at");
+    return value === null ? null : Number(value);
+  }
+
+  private currentChain(): ChainRow | null {
+    return this.all<ChainRow>("SELECT * FROM chains ORDER BY id DESC LIMIT 1")[0] ?? null;
+  }
+
+  private handRow(id: number | null): HandRow | null {
+    if (id === null) return null;
+    return this.all<HandRow>("SELECT * FROM hands WHERE id = ?", id)[0] ?? null;
+  }
+
+  private startChain(number: number, startedAt: number): ChainRow {
+    this.run("INSERT INTO chains (number, started_at, deadline) VALUES (?, ?, ?)", number, startedAt, startedAt + this.rules.windowMs);
+    this.events.push({ type: "started", chain: number });
+    return this.currentChain()!;
+  }
+
+  /** When the store next needs settle() to be called, if ever. */
+  nextSettleAt(): number | null {
+    if (this.pausedAt() !== null) return null;
+    const chain = this.currentChain();
+    if (!chain) return this.launchAt();
+    return chain.broken_at === null ? chain.deadline + 1 : null;
+  }
+
+  settle(now: number): void {
+    if (this.pausedAt() !== null) return;
+    this.storage.transactionSync(() => {
+      let chain = this.currentChain();
+      if (!chain && now >= this.launchAt()) {
+        // A server first deployed after the launch time starts the chain when it wakes up.
+        chain = this.startChain(1, Math.max(this.launchAt(), Number(this.getSetting("boot_at"))));
+      }
+      if (!chain || chain.broken_at !== null || !isPastDeadline(now, chain.deadline)) return;
+      // The break happened at the deadline, however late this runs.
+      this.run("UPDATE chains SET broken_at = deadline WHERE id = ?", chain.id);
+      this.bestBroken = undefined;
+      this.events.push({
+        type: "broken",
+        chain: chain.number,
+        durationMs: chain.deadline - chain.started_at,
+        hands: chain.hands_count,
+        lastCountry: this.handRow(chain.last_hand_id)?.country ?? null,
+      });
+    });
+  }
+
+  hold(cmd: HoldCommand): HoldResult {
+    this.settle(cmd.now);
+    return this.storage.transactionSync(() => this.holdInTransaction(cmd));
+  }
+
+  private holdInTransaction(cmd: HoldCommand): HoldResult {
+    const { now, rules } = { now: cmd.now, rules: this.rules };
+    let chain = this.currentChain();
+    if (this.pausedAt() !== null) return { ok: false, error: "paused" };
+    if (!chain) return { ok: false, error: "not_started" };
+    if (chain.broken_at !== null && !cmd.start) {
+      return { ok: false, error: "chain_broken", chain: this.chainInfo(chain) };
+    }
+
+    const device = this.all<{ last_hold_at: number; streak_days: number }>(
+      "SELECT last_hold_at, streak_days FROM devices WHERE device_hash = ?",
+      cmd.deviceHash,
+    )[0];
+    if (device && now < nextAllowedAt(device.last_hold_at, rules)) {
+      return { ok: false, error: "too_soon", nextAllowedAt: nextAllowedAt(device.last_hold_at, rules) };
+    }
+    const sameIp = this.all<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM hands WHERE ip_hash IN (?, ?) AND created_at > ?",
+      ...cmd.ipHashes,
+      now - 24 * HOUR,
+    )[0]!.n;
+    if (sameIp >= rules.ipDailyLimit) return { ok: false, error: "rate_limited" };
+
+    if (chain.broken_at !== null) chain = this.startChain(chain.number + 1, now);
+
+    const previous = this.handRow(chain.last_hand_id);
+    const position = chain.last_position + 1;
+    const isFirst = position === 1;
+    const saver = isSave(now, chain.deadline, rules);
+    const inviter = this.handRow(cmd.fromHandId);
+
+    const { id } = this.all<{ id: number }>(
+      `INSERT INTO hands (chain_id, position, created_at, country, initial, device_hash, ip_hash, asn, from_hand_id, is_saver, is_first)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      chain.id, position, now, cmd.country, cmd.initial, cmd.deviceHash, cmd.ipHashes[0], cmd.asn, inviter?.id ?? null, +saver, +isFirst,
+    )[0]!;
+
+    const countryHands = this.all<{ hands: number }>(
+      `INSERT INTO chain_countries (chain_id, country, hands, saves) VALUES (?, ?, 1, ?)
+       ON CONFLICT DO UPDATE SET hands = hands + 1, saves = saves + excluded.saves RETURNING hands`,
+      chain.id, cmd.country, +saver,
+    )[0]!.hands;
+    this.run(
+      `INSERT INTO daily_stats (date, country, hands, saves) VALUES (?, ?, 1, ?)
+       ON CONFLICT DO UPDATE SET hands = hands + 1, saves = saves + excluded.saves`,
+      utcDay(now), cmd.country, +saver,
+    );
+
+    const isRecord = this.isNewRecord(chain, now);
+    this.run(
+      `UPDATE chains SET deadline = ?, hands_count = hands_count + 1, countries_count = countries_count + ?,
+       last_position = ?, last_hand_id = ?, record_flag = ? WHERE id = ?`,
+      now + rules.windowMs, +(countryHands === 1 && isKnownCountry(cmd.country)), position, id, +(isRecord || chain.record_flag === 1), chain.id,
+    );
+
+    const streak = nextStreak(device?.streak_days ?? 0, device?.last_hold_at ?? null, now);
+    this.run(
+      `INSERT INTO devices (device_hash, last_hold_at, streak_days, best_streak) VALUES (?, ?, ?, ?)
+       ON CONFLICT DO UPDATE SET last_hold_at = excluded.last_hold_at, streak_days = excluded.streak_days,
+       best_streak = MAX(best_streak, excluded.streak_days)`,
+      cmd.deviceHash, now, streak, streak,
+    );
+    if (inviter && !device && inviter.device_hash !== cmd.deviceHash) {
+      this.run("UPDATE devices SET invited_count = invited_count + 1 WHERE device_hash = ?", inviter.device_hash);
+    }
+
+    const hands = chain.hands_count + 1;
+    if (isRecord) this.events.push({ type: "record", chain: chain.number, durationMs: now - chain.started_at, hands });
+    if (hands % MILESTONE === 0) this.events.push({ type: "milestone", chain: chain.number, hands });
+
+    return {
+      ok: true,
+      hand: { id, position, chain: chain.number, country: cmd.country, initial: cmd.initial, at: now, isFirst, isSaver: saver },
+      holding: previous && { initial: previous.initial, country: previous.country },
+      streak,
+      nextAllowedAt: nextAllowedAt(now, rules),
+    };
+  }
+
+  private isNewRecord(chain: ChainRow, now: number): boolean {
+    const best = this.best();
+    return best !== null && chain.record_flag === 0 && now - chain.started_at > best.durationMs;
+  }
+
+  private best(): PublicState["record"] {
+    if (this.bestBroken === undefined) {
+      const row = this.all<ChainRow>(
+        "SELECT * FROM chains WHERE broken_at IS NOT NULL ORDER BY broken_at - started_at DESC, id LIMIT 1",
+      )[0];
+      this.bestBroken = row
+        ? { number: row.number, durationMs: row.broken_at! - row.started_at, handsCount: row.hands_count }
+        : null;
+    }
+    return this.bestBroken;
+  }
+
+  private chainInfo(chain: ChainRow): ChainInfo {
+    return {
+      number: chain.number,
+      startedAt: chain.started_at,
+      brokenAt: chain.broken_at,
+      handsCount: chain.hands_count,
+      countriesCount: chain.countries_count,
+      deadline: chain.deadline,
+      status: chain.broken_at !== null ? "broken" : this.pausedAt() !== null ? "paused" : "active",
+    };
+  }
+
+  state(now: number): PublicState {
+    this.settle(now);
+    const row = this.currentChain();
+    const chain = row && this.chainInfo(row);
+    const last = row && this.handRow(row.last_hand_id);
+    const lastHand: LastHand | null = last && {
+      id: last.id, position: last.position, country: last.country, initial: last.initial, at: last.created_at,
+    };
+    return {
+      serverNow: now,
+      launchAt: this.launchAt(),
+      status: chain?.status ?? "waiting",
+      chain,
+      lastHand,
+      record: this.best(),
+      dangerMs: this.rules.dangerMs,
+    };
+  }
+
+  hand(id: number): PublicHand | null {
+    const row = this.all<HandRow & { number: number }>(
+      "SELECT h.*, c.number FROM hands h JOIN chains c ON c.id = h.chain_id WHERE h.id = ? AND h.flagged = 0",
+      id,
+    )[0];
+    if (!row) return null;
+    return {
+      id: row.id, position: row.position, chain: row.number, country: row.country, initial: row.initial,
+      at: row.created_at, isFirst: row.is_first === 1, isSaver: row.is_saver === 1,
+    };
+  }
+
+  cleanup(now: number): boolean {
+    const cutoff = now - IP_RETENTION;
+    this.run("DELETE FROM salts WHERE day < ?", utcDay(now - 24 * HOUR));
+    const from = Number(this.getSetting("cleaned_to") ?? 0);
+    const batch = this.all<{ last: number | null; n: number }>(
+      "SELECT MAX(id) AS last, COUNT(*) AS n FROM (SELECT id FROM hands WHERE id > ? AND created_at < ? ORDER BY id LIMIT ?)",
+      from, cutoff, CLEANUP_BATCH,
+    )[0]!;
+    if (batch.last === null) return false;
+    this.run("UPDATE hands SET ip_hash = NULL, asn = NULL WHERE id > ? AND id <= ?", from, batch.last);
+    this.setSetting("cleaned_to", String(batch.last));
+    return batch.n === CLEANUP_BATCH;
+  }
+
+  takeEvents(): ChainEvent[] {
+    return this.events.splice(0);
+  }
+}
