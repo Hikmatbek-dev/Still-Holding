@@ -43,6 +43,12 @@ CREATE TABLE IF NOT EXISTS daily_stats (
   saves INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (date, country)
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS visits (
+  date TEXT NOT NULL,
+  country TEXT NOT NULL,
+  devices INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (date, country)
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS chain_countries (
   chain_id INTEGER NOT NULL,
   country TEXT NOT NULL,

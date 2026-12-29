@@ -79,3 +79,34 @@ it("keeps the admin API behind the token", async () => {
   expect((await call("stats", token)).status).toBe(200);
   expect((await call("flag", token, { method: "POST", body: '{"since":"2100-01-01T00:00:00Z"}' })).status).toBe(400);
 });
+
+describe("visitors", () => {
+  it("counts devices by day and country", () =>
+    scenario(async (chain, clock) => {
+      chain.visit("UZ");
+      clock.now += 3 * 24 * HOUR;
+      chain.visit("UZ");
+      chain.visit("DE");
+      clock.now += 5 * 24 * HOUR;
+      expect(chain.visitors().countries).toEqual([
+        { country: "UZ", today: 0, week: 1, total: 2 },
+        { country: "DE", today: 0, week: 1, total: 1 },
+      ]);
+    }));
+
+  it("shows them only with the login and password", async () => {
+    const post = (path: string, body: unknown, origin?: string) =>
+      SELF.fetch(`http://localhost:8787${path}`, { method: "POST", body: JSON.stringify(body), headers: { "x-dev-country": "UZ", ...(origin && { origin }) } });
+    const right = { login: "admin", password: "test-password-0123" };
+    expect((await post("/api/visit", {})).status).toBe(200);
+    for (const wrong of [{}, { ...right, login: "root" }, { ...right, password: "x" }, { ...right, password: null }]) {
+      expect((await post("/api/visitors", wrong)).status).toBe(401);
+    }
+    expect((await post("/api/visitors", right, "https://evil.example")).status).toBe(403);
+    const res = await post("/api/visitors", right);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ countries: [{ country: "UZ", today: 1, week: 1, total: 1 }] });
+    const page = await (await SELF.fetch("http://localhost:8787/admin")).text();
+    expect(page).toContain('content="noindex"');
+  });
+});

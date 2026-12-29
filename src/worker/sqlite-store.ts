@@ -1,5 +1,5 @@
 import { isPastDeadline, isSave, nextAllowedAt, nextStreak, utcDay, type Rules } from "../shared/rules";
-import type { ChainInfo, ChainSummary, CountryStats, DeviceInfo, HoldResult, LastHand, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
+import type { ChainInfo, ChainSummary, CountryStats, DeviceInfo, HoldResult, LastHand, PublicHand, PublicState, RecentHand, Stats, Visitors } from "../shared/types";
 import { SCHEMA } from "./schema";
 import type { ChainEvent, ChainStore, FlagFilter, HoldCommand, NetworkReport, PushBatch, PushKind, PushSubscriptionInput } from "./store";
 
@@ -375,6 +375,22 @@ export class SqliteChainStore implements ChainStore {
     return {
       id: row.id, position: row.position, chain: row.number, chainStartedAt: row.started_at, country: row.country, initial: row.initial,
       at: row.created_at, isFirst: row.is_first === 1, isSaver: row.is_saver === 1,
+    };
+  }
+
+  visit(country: string, now: number): void {
+    this.run("INSERT INTO visits (date, country, devices) VALUES (?, ?, 1) ON CONFLICT (date, country) DO UPDATE SET devices = devices + 1", utcDay(now), country);
+  }
+
+  visitors(now: number): Visitors {
+    return {
+      countries: this.all<Visitors["countries"][number]>(
+        `SELECT country, SUM(devices) AS total, SUM(CASE WHEN date = ? THEN devices ELSE 0 END) AS today,
+           SUM(CASE WHEN date > ? THEN devices ELSE 0 END) AS week
+         FROM visits GROUP BY country ORDER BY total DESC, country`,
+        utcDay(now),
+        utcDay(now - 7 * 24 * HOUR),
+      ),
     };
   }
 

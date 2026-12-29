@@ -72,6 +72,13 @@ openssl rand -hex 24
 npx wrangler secret put ADMIN_TOKEN --env production
 ```
 
+`/admin` sahifasi (kirganlar soni va davlatlari) uchun login `admin`, parol kamida 16 belgi.
+U zanjirni boshqara olmaydi, faqat statistikani ko'rsatadi:
+
+```bash
+npx wrangler secret put ADMIN_PASSWORD --env production
+```
+
 ## 6. Ixtiyoriy
 
 - `CONTACT_EMAIL` (`wrangler.toml`): `/about` da ko'rinadigan email.
@@ -121,7 +128,7 @@ staging** da `CLOUDFLARE_API_TOKEN` va `CLOUDFLARE_ACCOUNT_ID` secret'larini qo'
 
 ## 8. Startdan oldingi tekshiruv
 
-- [ ] `npx wrangler secret list --env production` da `TURNSTILE_SECRET`, `VAPID_PRIVATE_KEY`, `ADMIN_TOKEN` bor.
+- [ ] `npx wrangler secret list --env production` da `TURNSTILE_SECRET`, `VAPID_PRIVATE_KEY`, `ADMIN_TOKEN`, `ADMIN_PASSWORD` bor.
 - [ ] `/api/state` dagi `launchAt` = `1798711200000` (2026-12-31T10:00:00Z), `status` = `"waiting"`.
 - [ ] `still.cdctf.uz` da "Remind me" tugmasi chiqadi va yoqiladi.
 - [ ] Start mashqi: staging'da `LAUNCH_AT` ni 5 daqiqa keyinga qo'yib deploy qiling, telefonda sahifani ochiq qoldiring. Nolda tugma o'zi chiqishi va bosilishi kerak.

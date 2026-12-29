@@ -218,7 +218,8 @@
         "title": "Other services",
         "body": [
           "Vercel delivers the pages, and the chain itself runs on Cloudflare, which your browser contacts directly. Like any host, both see your IP address and browser details while they answer you.",
-          "When you press Hold on, Cloudflare Turnstile checks that you are human and sees the same details to do it. We may count visits with Cloudflare Web Analytics, which uses no cookies."
+          "When you press Hold on, Cloudflare Turnstile checks that you are human and sees the same details to do it. We may count visits with Cloudflare Web Analytics, which uses no cookies.",
+          "We count how many devices open the site each day from each country. The count holds no ID and no IP address."
         ]
       },
       {
@@ -267,5 +268,21 @@
     "title": "Nobody is holding here",
     "body": "This page does not exist.",
     "back": "Back to the chain"
+  },
+  "admin": {
+    "title": "Visitors",
+    "login": "Login",
+    "password": "Password",
+    "enter": "Sign in",
+    "exit": "Sign out",
+    "wrong": "Wrong login or password.",
+    "offline": "No answer from the server. The chain may not be connected yet.",
+    "today": "Today",
+    "week": "7 days",
+    "total": "All time",
+    "country": "Country",
+    "empty": "No visitors yet.",
+    "note": "One device counts once a day. Days are in UTC.",
+    "map": "Map of visitors by country"
   }
 }

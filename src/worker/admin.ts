@@ -3,14 +3,17 @@ import type { Env } from "./env";
 import { readJson } from "./request";
 import type { FlagFilter } from "./store";
 
-async function isAdmin(request: Request, env: Env): Promise<boolean> {
-  const given = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
-  if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 24 || !given) return false;
+/** Compares without telling, by the time it takes, how much was right. */
+export async function isSame(given: unknown, secret: string | undefined, minLength: number): Promise<boolean> {
+  if (!secret || secret.length < minLength || typeof given !== "string") return false;
   const digest = (text: string) => crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  const [a, b] = await Promise.all([digest(given), digest(env.ADMIN_TOKEN)]);
+  const [a, b] = await Promise.all([digest(given), digest(secret)]);
   // Missing from the DOM types, which the UI needs in the same project.
   return (crypto.subtle as unknown as { timingSafeEqual(a: ArrayBuffer, b: ArrayBuffer): boolean }).timingSafeEqual(a, b);
 }
+
+const isAdmin = (request: Request, env: Env) =>
+  isSame(request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1], env.ADMIN_TOKEN, 24);
 
 const isTime = (value: unknown): value is string => typeof value === "string" && !Number.isNaN(Date.parse(value));
 

@@ -1,5 +1,6 @@
 import { parseInitial } from "../shared/rules";
 import type { DeviceInfo, HoldErrorCode, HoldResult, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
+import { isSame } from "./admin";
 import type { Env } from "./env";
 import { clientOf, isOwnOrigin, parseDeviceId, parseHandId, readJson } from "./request";
 import { isPushEndpoint, parseKeys } from "./webpush";
@@ -107,6 +108,17 @@ async function me(request: Request, env: Env): Promise<Response> {
   return deviceId ? json((await chainOf(env).device(deviceId)) as DeviceInfo) : fail("bad_request");
 }
 
+async function visitors(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  const known = (await isSame(body?.password, env.ADMIN_PASSWORD, 16)) && body?.login === "admin";
+  return known ? json(await chainOf(env).visitors()) : json({ error: "unauthorized" }, 401);
+}
+
+async function visit(request: Request, env: Env): Promise<Response> {
+  await chainOf(env).visit(clientOf(request, env).country);
+  return json({ ok: true });
+}
+
 export async function handleApi(request: Request, env: Env, ctx: ExecutionContext, path: string): Promise<Response> {
   if (request.method === "GET") {
     if (path === "/api/health") return json({ ok: true, environment: env.ENVIRONMENT });
@@ -126,6 +138,8 @@ export async function handleApi(request: Request, env: Env, ctx: ExecutionContex
     if (!isOwnOrigin(request, env)) return json({ error: "forbidden" }, 403);
     if (path === "/api/hold") return hold(request, env);
     if (path === "/api/me") return me(request, env);
+    if (path === "/api/visit") return visit(request, env);
+    if (path === "/api/visitors") return visitors(request, env);
     if (path === "/api/push/subscribe") return subscribe(request, env);
     if (path === "/api/push/unsubscribe") return unsubscribe(request, env);
   }

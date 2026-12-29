@@ -1,4 +1,4 @@
-import type { ChainInfo, DeviceInfo, HoldResult, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
+import type { ChainInfo, DeviceInfo, HoldResult, PublicHand, PublicState, RecentHand, Stats, Visitors } from "../shared/types";
 
 export interface HoldCommand {
   now: number;
@@ -70,6 +70,9 @@ export interface ChainStore {
   /** The latest hands, oldest first. */
   recent(limit: number): Awaitable<RecentHand[]>;
   stats(now: number): Awaitable<Stats>;
+  /** Counts one device for today. */
+  visit(country: string, now: number): Awaitable<void>;
+  visitors(now: number): Awaitable<Visitors>;
   /** Freezes the deadline. */
   pause(now: number): Awaitable<void>;
   /** Moves the deadline by the length of the pause. */

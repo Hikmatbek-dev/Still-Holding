@@ -15,8 +15,7 @@ const ROUTES: Record<string, Page> = {
   "/": "home", "/chains": "chains", "/countries": "countries", "/about": "about", "/privacy": "privacy",
 };
 /** Reachable, but not part of the sitemap. */
-const HIDDEN_ROUTES: Record<string, Page> = { "/embed": "embed",
-};
+const HIDDEN_ROUTES: Record<string, Page> = { "/embed": "embed", "/admin": "admin" };
 
 /** ?lang=, then the visitor's earlier choice, then the browser's languages, then English. */
 export function pickLanguage(request: Request, url: URL): string {
@@ -39,6 +38,7 @@ function titleOf(boot: Boot, t: I18n): string {
   const { meta } = t.m;
   if (boot.page === "home" || boot.page === "embed") return meta.title;
   if (boot.page === "hand") return t.fill(meta.hand, { position: t.n(boot.hand!.position), chain: boot.hand!.chain }) + " · Still Holding";
+  if (boot.page === "admin") return `${t.m.admin.title} · Still Holding`;
   return `${meta[boot.page]} · Still Holding`;
 }
 
@@ -80,7 +80,7 @@ function headOf(boot: Boot, t: I18n, url: URL): string {
   return [
     `<title>${title}</title>`,
     `<meta name="description" content="${description}">`,
-    ...(boot.page === "notFound" || boot.page === "embed"
+    ...(boot.page === "notFound" || boot.page === "embed" || boot.page === "admin"
       ? [`<meta name="robots" content="noindex">`]
       : [
           `<link rel="canonical" href="${canonical}">`,

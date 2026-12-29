@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { makeRules } from "../shared/rules";
-import type { DeviceInfo, HoldResult, LiveMessage, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
+import type { DeviceInfo, HoldResult, LiveMessage, PublicHand, PublicState, RecentHand, Stats, Visitors } from "../shared/types";
 import type { Env } from "./env";
 import { NetworkLimiter, parseLimits } from "./network-limiter";
 import { SqliteChainStore } from "./sqlite-store";
@@ -105,6 +105,14 @@ export class ChainDO extends DurableObject<Env> {
         if (result === "gone") this.store.unsubscribe(sub.endpoint);
       }),
     );
+  }
+
+  visit(country: string): void {
+    this.store.visit(country, this.clock());
+  }
+
+  visitors(): Visitors {
+    return this.store.visitors(this.clock());
   }
 
   recent(): RecentHand[] {

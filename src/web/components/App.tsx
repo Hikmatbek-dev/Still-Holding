@@ -1,5 +1,6 @@
 import type { Boot } from "../../shared/boot";
 import { makeI18n, type I18n } from "../../shared/i18n";
+import { Admin } from "./Admin";
 import { Embed } from "./Embed";
 import { Home } from "./Home";
 import { MadeSign } from "./MadeSign";
@@ -14,6 +15,7 @@ const PAGES = {
   hand: HandPage,
   notFound: NotFoundPage,
   embed: Embed,
+  admin: Admin,
 };
 
 export interface PageProps {

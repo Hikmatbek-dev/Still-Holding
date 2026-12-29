@@ -103,6 +103,11 @@ export interface DeviceInfo {
   nextAllowedAt: number | null;
 }
 
+/** Devices that opened the site, one a day each. For the owner only. */
+export interface Visitors {
+  countries: { country: string; today: number; week: number; total: number }[];
+}
+
 /** What the server pushes over the WebSocket. */
 export interface LiveMessage {
   state: PublicState;

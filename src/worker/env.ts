@@ -24,6 +24,8 @@ export interface Env {
   TELEGRAM_WEBHOOK_URL?: string;
   /** At least 24 characters; without it the admin API is off. */
   ADMIN_TOKEN?: string;
+  /** For /admin, which only shows visitors. At least 16 characters; the login is "admin". */
+  ADMIN_PASSWORD?: string;
   /** Staging only: lets the load test pretend to come from many places. */
   LOAD_TEST_KEY?: string;
   /** Requests a minute from one IP to one data centre. */

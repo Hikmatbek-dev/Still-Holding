@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } f
 import { createServer } from "vite";
 
 const OUT = "dist/static";
-const PAGES = { home: "/", about: "/about", privacy: "/privacy", chains: "/chains", countries: "/countries", embed: "/embed" };
+const PAGES = { home: "/", about: "/about", privacy: "/privacy", chains: "/chains", countries: "/countries", embed: "/embed", admin: "/admin" };
 const production = readFileSync("wrangler.toml", "utf8").split("[env.production.vars]")[1].split("\n[")[0];
 const setting = (name) => production.match(new RegExp(`^${name} = "(.*)"`, "m"))[1];
 

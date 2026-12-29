@@ -216,7 +216,8 @@
         "title": "Boshqa xizmatlar",
         "body": [
           "Sahifalarni Vercel yetkazadi, zanjirning oʻzi esa Cloudflare'da ishlaydi va brauzeringiz unga toʻgʻridan-toʻgʻri ulanadi. Har qanday xosting kabi, ikkalasi ham sizga javob berayotganda IP manzilingiz va brauzer maʼlumotlarini koʻradi.",
-          "«Ushlayman» tugmasini bosganingizda Cloudflare Turnstile odam ekaningizni tekshiradi va buning uchun shu maʼlumotlarni koʻradi. Tashriflarni cookie ishlatmaydigan Cloudflare Web Analytics orqali sanashimiz mumkin."
+          "«Ushlayman» tugmasini bosganingizda Cloudflare Turnstile odam ekaningizni tekshiradi va buning uchun shu maʼlumotlarni koʻradi. Tashriflarni cookie ishlatmaydigan Cloudflare Web Analytics orqali sanashimiz mumkin.",
+          "Har kuni har davlatdan nechta qurilma saytni ochganini sanaymiz. Bu hisobda na identifikator, na IP manzil bor."
         ]
       },
       {
@@ -264,5 +265,21 @@
     "title": "Bu yerda hech kim yoʻq",
     "body": "Bunday sahifa mavjud emas.",
     "back": "Zanjirga qaytish"
+  },
+  "admin": {
+    "title": "Kirganlar",
+    "login": "Login",
+    "password": "Parol",
+    "enter": "Kirish",
+    "exit": "Chiqish",
+    "wrong": "Login yoki parol notoʻgʻri.",
+    "offline": "Server javob bermayapti. Zanjir hali ulanmagan boʻlishi mumkin.",
+    "today": "Bugun",
+    "week": "7 kun",
+    "total": "Jami",
+    "country": "Davlat",
+    "empty": "Hali hech kim kirmagan.",
+    "note": "Bitta qurilma kuniga bir marta sanaladi. Kunlar UTC boʻyicha.",
+    "map": "Kirganlar xaritasi, davlatlar boʻyicha"
   }
 }

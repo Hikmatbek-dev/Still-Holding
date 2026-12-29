@@ -1,4 +1,4 @@
-import type { DeviceInfo, HoldResult, HoldSuccess, PublicState, RecentHand } from "../shared/types";
+import type { DeviceInfo, HoldResult, HoldSuccess, PublicState, RecentHand, Visitors } from "../shared/types";
 
 /**
  * With Vercel in front, the browser talks to the Worker directly: sockets work,
@@ -37,6 +37,25 @@ export const post = (path: string, body: Record<string, unknown>) =>
 export const postHold = async (body: Record<string, unknown>): Promise<HoldResult> => (await post("/api/hold", body)).json();
 
 export const getMe = async (): Promise<DeviceInfo> => (await post("/api/me", {})).json();
+
+/** Tells the server once a day that a device from this country came by. Nothing about the device is sent. */
+export function countVisit(): void {
+  const today = new Date().toISOString().slice(0, 10);
+  if (localStorage.getItem("sh_day") === today) return;
+  fetch(`${apiOrigin}/api/visit`, { method: "POST" })
+    .then((res) => res.ok && localStorage.setItem("sh_day", today))
+    .catch(() => undefined);
+}
+
+/** Null when the login or password is wrong. */
+export async function getVisitors(login: string, password: string): Promise<Visitors | null> {
+  const res = await fetch(`${apiOrigin}/api/visitors`, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ login, password }),
+  });
+  if (res.status === 401) return null;
+  if (!res.ok) throw new Error(String(res.status));
+  return res.json();
+}
 
 /** This device's last hand, so that a returning visitor sees it again. */
 export function savedHold(): HoldSuccess | null {
