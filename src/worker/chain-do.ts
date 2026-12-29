@@ -50,7 +50,7 @@ export class ChainDO extends DurableObject<Env> {
       makeRules({
         windowMinutes: Number(env.CHAIN_WINDOW_MINUTES ?? 60),
         cooldownHours: Number(env.COOLDOWN_HOURS ?? 20),
-        ipDailyLimit: Number(env.IP_DAILY_LIMIT ?? 5),
+        ipDailyLimit: Number(env.IP_DAILY_LIMIT ?? 50),
       }),
       Date.parse(env.LAUNCH_AT),
       now,

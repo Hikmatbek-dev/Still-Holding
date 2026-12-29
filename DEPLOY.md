@@ -175,18 +175,17 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -d '{"asn":64500,"since":"2027-01
 
 | O'zgaruvchi | Standart | Ma'nosi |
 |---|---|---|
-| `IP_DAILY_LIMIT` | 5 | bitta IP'dan 24 soatda halqalar |
+| `IP_DAILY_LIMIT` | 50 | bitta IP'dan 24 soatda halqalar |
 | `COOLDOWN_HOURS` | 20 | bitta qurilma kutadigan vaqt |
 | `SUBNET_MINUTE_LIMIT` | 30 | /24 (IPv6: /48) tarmoqdan daqiqasiga |
 | `ASN_MINUTE_LIMIT` | 600 | bitta provayderdan daqiqasiga |
 | `DATACENTER_MINUTE_LIMIT` | 5 | data-center ASN'idan daqiqasiga |
 | `DATACENTER_ASNS` | ro'yxat | vergul bilan ajratilgan ASN'lar |
 
-**`IP_DAILY_LIMIT` haqida ogohlantirish.** Mobil operatorlar minglab abonentni
-bitta IP ortiga joylaydi (CGNAT), O'zbekistonda ham. 5 limiti bilan bunday
-IP'dagi oltinchi odam o'sha kuni qo'shila olmaydi. Startdan keyin
-`rate_limited` haqida shikoyat kelsa, 50 yoki 100 ga ko'taring: botlarni
-Turnstile va daqiqalik limitlar baribir ushlaydi.
+**`IP_DAILY_LIMIT` nega 50.** Mobil operatorlar minglab abonentni bitta IP
+ortiga joylaydi (CGNAT), O'zbekistonda ham. Startdan keyin haqiqiy odamlardan
+`rate_limited` haqida shikoyat kelsa, yana ko'taring; `/api/admin/networks` da
+bitta IP'dan shubhali ko'p halqa ko'rinsa, pasaytiring.
 
 ## Xarajat taxmini
 

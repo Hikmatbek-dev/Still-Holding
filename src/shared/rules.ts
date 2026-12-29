@@ -8,6 +8,7 @@ export interface Rules {
   dangerMs: number;
   saverMs: number;
   cooldownMs: number;
+  /** Generous, because mobile operators put thousands of people behind one address. */
   ipDailyLimit: number;
 }
 
@@ -19,7 +20,7 @@ export function makeRules(opts: { windowMinutes?: number; cooldownHours?: number
     dangerMs: windowMs / 6,
     saverMs: windowMs / 12,
     cooldownMs: (opts.cooldownHours ?? 20) * HOUR,
-    ipDailyLimit: opts.ipDailyLimit ?? 5,
+    ipDailyLimit: opts.ipDailyLimit ?? 50,
   };
 }
 
