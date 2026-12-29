@@ -37,6 +37,8 @@ footer p a { padding: 0.6rem 0; }
 .status h1 { font-weight: 400; }
 .lead { display: block; font-size: 1.125rem; letter-spacing: 0; color: var(--quiet); }
 .figure { display: block; font-size: clamp(2.75rem, 13vw, 5.5rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.035em; }
+/* One line at any width, so the page does not jump when the days run out. */
+.figure:not(.words) { font-size: clamp(1.75rem, 11vw, 5.5rem); white-space: nowrap; }
 .figure.words { font-size: clamp(2.25rem, 9vw, 4rem); }
 .counts { font-size: 1.1875rem; }
 .note { color: var(--quiet); font-size: 0.9375rem; }
@@ -80,6 +82,7 @@ footer p a { padding: 0.6rem 0; }
 .map circle { fill: var(--accent); opacity: 0.65; }
 .map circle.newest { fill: var(--text); opacity: 1; }
 
+main > h1 + p { margin-top: 1.75rem; }
 article { max-width: 40rem; display: grid; gap: 1.75rem; }
 article section { display: grid; gap: 0.6rem; }
 .highlight { margin: 1.5rem 0; padding: 1.25rem; background: var(--raised); border-radius: 1rem; }

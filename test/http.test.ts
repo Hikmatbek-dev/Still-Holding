@@ -132,3 +132,15 @@ describe("what search engines read", () => {
     expect(new Set(texts).size).toBe(texts.length);
   });
 });
+
+it("serves icons, a typed sitemap and a not-found page that keeps language and address", async () => {
+  expect((await env.ASSETS.fetch(url("/favicon.ico"))).status).toBe(200);
+  expect((await SELF.fetch(url("/sitemap.xml"))).headers.get("content-type")).toBe("application/xml; charset=utf-8");
+  const lost = await SELF.fetch(url("/nope"), { headers: { cookie: "lang=uz" } });
+  expect(lost.status).toBe(404);
+  const html = await lost.text();
+  expect(html).toContain('<html lang="uz">');
+  expect(html).toContain('href="/nope?lang=ru"');
+  expect(html).toContain('property="og:locale" content="uz_UZ"');
+  expect(await (await SELF.fetch(url("/api/nope"))).json()).toEqual({ error: "not_found" });
+});

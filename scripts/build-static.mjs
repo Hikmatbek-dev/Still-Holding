@@ -43,8 +43,9 @@ for (const file of readdirSync("locales")) {
   const lang = file.replace(".json", "");
   mkdirSync(`${OUT}/_pages/${lang}`, { recursive: true });
   for (const [name, path] of Object.entries(PAGES)) writeFileSync(`${OUT}/_pages/${lang}/${name}.html`, await render(path, lang));
+  // api/index.js puts the address in, so that the language links keep it.
+  writeFileSync(`${OUT}/_pages/${lang}/404.html`, await render("/__PATH__", lang));
 }
-writeFileSync(`${OUT}/404.html`, await render("/404", "en"));
 writeFileSync(`${OUT}/robots.txt`, await robots(env).text());
 writeFileSync(`${OUT}/sitemap.xml`, await sitemap(env).text());
 await vite.close();

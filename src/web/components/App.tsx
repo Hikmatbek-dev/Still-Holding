@@ -48,7 +48,7 @@ export function App({ boot }: { boot: Boot }) {
         </nav>
         <p>
           {link("/privacy", nav.privacy)}
-          <MadeSign />
+          <MadeSign text={nav.madeBy} />
         </p>
       </footer>
     </>

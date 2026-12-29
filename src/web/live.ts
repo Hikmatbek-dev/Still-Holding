@@ -4,6 +4,27 @@ import type { LiveMessage, PublicState, RecentHand } from "../shared/types";
 import { getApiOrigin, getRecent, getState } from "./client";
 
 const POLL_MS = 10_000;
+/** The server starts the chain. This is how long after zero the page asks by itself, spread so that not everyone asks at once. */
+const START_GRACE_MS = 1_500;
+
+/**
+ * Before the Worker is connected the page is a plain file. It takes the time from the host's
+ * answers, and loads itself anew as soon as a chain answers. A page left open must not miss the start.
+ */
+function watchForChain(launchAt: number, setOffset: (ms: number) => void): () => void {
+  let timer: ReturnType<typeof setTimeout>;
+  const ask = async (first: boolean) => {
+    const res = await fetch("/api/state", { cache: "no-store" }).catch(() => null);
+    const date = Date.parse(res?.headers.get("date") ?? "");
+    if (date) setOffset(date - Date.now());
+    if (res?.ok && !first) return location.reload();
+    const serverNow = date || Date.now();
+    const pause = Math.min(300_000, Math.max(POLL_MS, launchAt - serverNow));
+    timer = setTimeout(ask, pause * (1 + Math.random() / 5), false);
+  };
+  void ask(true);
+  return () => clearTimeout(timer);
+}
 
 /**
  * The live chain: WebSocket first, polling every 10 seconds while it is down.
@@ -15,9 +36,11 @@ export function useLive(initial: PublicState, initialHands: RecentHand[], { useS
   const [now, setNow] = useState(initial.serverNow);
   const [online, setOnline] = useState(true);
   const offset = useRef(0);
+  const latest = useRef(initial);
 
   const apply = (next: PublicState) => {
     offset.current = next.serverNow - Date.now();
+    latest.current = next;
     setState(next);
     setNow(next.serverNow);
   };
@@ -31,8 +54,22 @@ export function useLive(initial: PublicState, initialHands: RecentHand[], { useS
   useEffect(() => {
     offset.current = isStatic ? 0 : initial.serverNow - performance.timeOrigin - performance.now();
     setNow(Date.now() + offset.current);
-    const ticker = setInterval(() => setNow(Date.now() + offset.current), 1000);
-    if (isStatic) return () => clearInterval(ticker);
+    let askAt = initial.launchAt + START_GRACE_MS * (1 + Math.random());
+    const ticker = setInterval(() => {
+      const serverNow = Date.now() + offset.current;
+      setNow(serverNow);
+      // Normally the socket has already brought the start.
+      if (isStatic || latest.current.status !== "waiting" || serverNow < askAt) return;
+      askAt = serverNow + 5_000;
+      refresh().catch(() => setOnline(false));
+    }, 1000);
+    if (isStatic) {
+      const stop = watchForChain(initial.launchAt, (ms) => (offset.current = ms));
+      return () => {
+        clearInterval(ticker);
+        stop();
+      };
+    }
     let socket: WebSocket | null = null;
     let retry: ReturnType<typeof setTimeout>;
     let attempts = 0;

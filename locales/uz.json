@@ -1,7 +1,8 @@
 {
   "lang": {
     "name": "Oʻzbekcha",
-    "numbers": "ru"
+    "numbers": "ru",
+    "og": "uz_UZ"
   },
   "meta": {
     "title": "Still Holding: insoniyat zanjiri",
@@ -25,7 +26,8 @@
     "countries": "Davlatlar",
     "about": "Loyiha haqida",
     "privacy": "Maxfiylik",
-    "language": "Til"
+    "language": "Til",
+    "madeBy": "Dizayn: {maker}, Oʻzbekiston"
   },
   "days": "{n} kun",
   "home": {
@@ -213,7 +215,8 @@
       {
         "title": "Boshqa xizmatlar",
         "body": [
-          "Sayt Cloudflare'da ishlaydi. «Ushlayman» tugmasini bosganingizda Cloudflare Turnstile odam ekaningizni tekshiradi va buning uchun IP manzilingiz hamda brauzer maʼlumotlarini koʻradi. Tashriflarni cookie ishlatmaydigan Cloudflare Web Analytics orqali sanashimiz mumkin."
+          "Sahifalarni Vercel yetkazadi, zanjirning oʻzi esa Cloudflare'da ishlaydi va brauzeringiz unga toʻgʻridan-toʻgʻri ulanadi. Har qanday xosting kabi, ikkalasi ham sizga javob berayotganda IP manzilingiz va brauzer maʼlumotlarini koʻradi.",
+          "«Ushlayman» tugmasini bosganingizda Cloudflare Turnstile odam ekaningizni tekshiradi va buning uchun shu maʼlumotlarni koʻradi. Tashriflarni cookie ishlatmaydigan Cloudflare Web Analytics orqali sanashimiz mumkin."
         ]
       },
       {

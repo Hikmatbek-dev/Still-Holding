@@ -12,7 +12,7 @@ export function Embed({ boot, t }: PageProps) {
       ? [t.fill(home.broken, { number: chain.number }), t.duration(chain.brokenAt! - chain.startedAt)]
       : [home.holdingFor, t.duration(now - chain.startedAt)];
   return (
-    <a class="embed" href="/" target="_blank" rel="noopener">
+    <a class="embed" href={`https://${boot.domain}/`} target="_blank" rel="noopener">
       <span class="lead">{label}</span>
       <strong>{figure}</strong>
       <span>{chain ? `${t.count(home.hands, chain.handsCount)} · ${t.count(home.countries, chain.countriesCount)}` : boot.domain}</span>

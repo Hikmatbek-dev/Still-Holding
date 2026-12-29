@@ -22,10 +22,12 @@
     {"source": "/", "destination": "/_pages/ru/home.html", "has": [{"type": "header", "key": "accept-language", "value": "ru.*"}]},
     {"source": "/:page(about|privacy|chains|countries|embed)", "destination": "/_pages/ru/:page.html", "has": [{"type": "header", "key": "accept-language", "value": "ru.*"}]},
     {"source": "/", "destination": "/_pages/en/home.html"},
-    {"source": "/:page(about|privacy|chains|countries|embed)", "destination": "/_pages/en/:page.html"}
+    {"source": "/:page(about|privacy|chains|countries|embed)", "destination": "/_pages/en/:page.html"},
+    {"source": "/:path*", "destination": "/api?path=/:path*"}
   ],
   "headers": [
     {"source": "/(.*)", "headers": [{"key": "X-Content-Type-Options", "value": "nosniff"}, {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"}]},
+    {"source": "/sitemap.xml", "headers": [{"key": "Content-Type", "value": "application/xml; charset=utf-8"}]},
     {"source": "/assets/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}]},
     {"source": "/(.*)", "has": [{"type": "query", "key": "lang", "value": "uz"}], "headers": [{"key": "Set-Cookie", "value": "lang=uz; Path=/; Max-Age=31536000; SameSite=Lax"}]},
     {"source": "/(.*)", "has": [{"type": "query", "key": "lang", "value": "ru"}], "headers": [{"key": "Set-Cookie", "value": "lang=ru; Path=/; Max-Age=31536000; SameSite=Lax"}]},

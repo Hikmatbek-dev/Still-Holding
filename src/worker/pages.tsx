@@ -89,6 +89,8 @@ function headOf(boot: Boot, t: I18n, url: URL): string {
         ]),
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="Still Holding">`,
+    `<meta property="og:locale" content="${t.m.lang.og}">`,
+    ...languages.filter(({ code }) => code !== boot.lang).map(({ code }) => `<meta property="og:locale:alternate" content="${all[code]!.lang.og}">`),
     `<meta property="og:title" content="${title}">`,
     `<meta property="og:description" content="${description}">`,
     `<meta property="og:url" content="${base}">`,
@@ -160,7 +162,7 @@ export function sitemap(env: Env): Response {
   });
   return new Response(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join("")}</urlset>`,
-    { headers: { "content-type": "application/xml", "cache-control": "public, max-age=86400" } },
+    { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=86400" } },
   );
 }
 
