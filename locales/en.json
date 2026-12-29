@@ -19,8 +19,7 @@
     "countries": "Countries",
     "about": "About",
     "privacy": "Privacy",
-    "language": "Language",
-    "madeBy": "Made in Khiva by INNO-ONE"
+    "language": "Language"
   },
   "days": "{n}d",
   "home": {
@@ -125,12 +124,6 @@
         "title": "Why it exists",
         "body": [
           "It cannot be won, bought or finished. It only works while strangers keep showing up for each other."
-        ]
-      },
-      {
-        "title": "Who made it",
-        "body": [
-          "Made in Khiva, Uzbekistan by INNO-ONE."
         ]
       }
     ],

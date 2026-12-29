@@ -18,4 +18,4 @@ bot check. `node scripts/seed.mjs` adds made-up hands.
 - Going live: [DEPLOY.md](DEPLOY.md) (Uzbek)
 - Plan and assumptions: [PLAN.md](PLAN.md) (Uzbek)
 
-Made in Khiva, Uzbekistan by INNO-ONE.
+Designed by [cdCTF](https://cdctf.uz/).

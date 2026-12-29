@@ -2,6 +2,7 @@ import type { Boot } from "../../shared/boot";
 import { makeI18n, type I18n } from "../../shared/i18n";
 import { Embed } from "./Embed";
 import { Home } from "./Home";
+import { MadeSign } from "./MadeSign";
 import { AboutPage, ChainsPage, CountriesPage, HandPage, NotFoundPage, PrivacyPage } from "./pages";
 
 const PAGES = {
@@ -47,7 +48,7 @@ export function App({ boot }: { boot: Boot }) {
         </nav>
         <p>
           {link("/privacy", nav.privacy)}
-          <a href="/about">{nav.madeBy}</a>
+          <MadeSign />
         </p>
       </footer>
     </>

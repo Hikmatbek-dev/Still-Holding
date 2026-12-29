@@ -19,8 +19,7 @@
     "countries": "Davlatlar",
     "about": "Loyiha haqida",
     "privacy": "Maxfiylik",
-    "language": "Til",
-    "madeBy": "Xivada yaratilgan, INNO-ONE"
+    "language": "Til"
   },
   "days": "{n} kun",
   "home": {
@@ -123,12 +122,6 @@
         "title": "Nega kerak",
         "body": [
           "Bu yerda yutib ham, sotib olib ham, oxiriga yetib ham boʻlmaydi. U faqat notanish odamlar bir-biri uchun kelib turgandagina ishlaydi."
-        ]
-      },
-      {
-        "title": "Kim yaratgan",
-        "body": [
-          "Xivada (Oʻzbekiston) INNO-ONE tomonidan yaratilgan."
         ]
       }
     ],
