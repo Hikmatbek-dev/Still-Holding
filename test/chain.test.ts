@@ -166,11 +166,14 @@ describe("limits", () => {
       expect(joined(await chain.hold(person)).streak).toBe(1);
     }));
 
-  it("allows 5 hands per IP in 24 hours, across midnight too", () =>
+  it("allows 50 hands per IP in 24 hours, across midnight too", () =>
     scenario(async (chain, clock) => {
       await pass(chain, clock, 23 * HOUR);
       const ip = "203.0.113.7";
-      for (let i = 0; i < 5; i++) joined(await chain.hold(visitor({ ip })));
+      for (let i = 0; i < 50; i++) {
+        if (i === 25) clock.now += MINUTE; // stay below the limit per minute
+        joined(await chain.hold(visitor({ ip })));
+      }
       expect(await chain.hold(visitor({ ip }))).toEqual({ ok: false, error: "rate_limited" });
       await pass(chain, clock, 23 * HOUR);
       expect(await chain.hold(visitor({ ip }))).toMatchObject({ error: "rate_limited" });

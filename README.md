@@ -6,6 +6,16 @@ One live chain for the whole world. Anyone can press **Hold on** once a day and
 become its next link. If nobody joins for 60 minutes, the chain breaks and goes
 into history.
 
-- Plan and assumptions: [PLAN.md](PLAN.md)
+```bash
+npm ci
+npm run dev
+```
+
+opens it on http://localhost:8787 with a chain that is already running and no
+bot check. `node scripts/seed.mjs` adds made-up hands.
+
+- Tests: `npm test`, load test: [load/load.js](load/load.js)
+- Going live: [DEPLOY.md](DEPLOY.md) (Uzbek)
+- Plan and assumptions: [PLAN.md](PLAN.md) (Uzbek)
 
 Made in Khiva, Uzbekistan by INNO-ONE.

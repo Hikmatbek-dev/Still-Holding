@@ -6,10 +6,15 @@ export interface Client {
   asn: number | null;
 }
 
-/** Where the request comes from. Local development may fake it with x-dev-* headers. */
+/** Only local development and a load test of staging may fake where they come from, with x-dev-* headers. */
+const mayPretend = (request: Request, env: Env) =>
+  env.ENVIRONMENT === "dev" ||
+  (env.ENVIRONMENT === "staging" && Boolean(env.LOAD_TEST_KEY) && request.headers.get("x-load-test") === env.LOAD_TEST_KEY);
+
+/** Where the request comes from. */
 export function clientOf(request: Request, env: Env): Client {
   const cf = request.cf as Partial<IncomingRequestCfProperties> | undefined;
-  const dev = env.ENVIRONMENT === "dev" ? request.headers : new Headers();
+  const dev = mayPretend(request, env) ? request.headers : new Headers();
   const country = dev.get("x-dev-country") ?? cf?.country ?? "XX";
   return {
     ip: dev.get("x-dev-ip") ?? request.headers.get("cf-connecting-ip") ?? "0.0.0.0",

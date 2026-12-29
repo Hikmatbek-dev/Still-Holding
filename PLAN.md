@@ -68,3 +68,4 @@ PR'lar ketma-ket (stacked): har biri oldingisiga asoslangan, tartib bilan merge 
 10. Pauzada deadline muzlaydi, davom etganda pauza uzunligicha suriladi.
 11. Davlati noma'lum (`XX`, Tor) halqalar sanaladi, lekin davlatlar soniga kirmaydi.
 12. Eski halqalarni D1/R2 ga arxivlash hozir qilinmaydi: DO 10 GB sig'diradi (o'n millionlab halqa).
+13. Bitta IP'dan 24 soatda **50** ta halqa (topshiriqda 5 edi): mobil operatorlar ko'p odamni bitta IP ortiga joylaydi.

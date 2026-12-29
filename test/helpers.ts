@@ -8,10 +8,10 @@ export const LAUNCH = Date.parse("2100-01-01T00:00:00Z");
 let counter = 0;
 export const newDevice = () => crypto.randomUUID();
 
-/** A visitor nobody has seen before, from an IP nobody has used before. */
+/** A visitor nobody has seen before, from a network nobody has used before. */
 export const visitor = (over: Partial<HoldInput> = {}): HoldInput => ({
   deviceId: newDevice(),
-  ip: `10.${(++counter >> 16) & 255}.${(counter >> 8) & 255}.${counter & 255}`,
+  ip: `10.${(++counter >> 8) & 255}.${counter & 255}.1`,
   asn: null,
   country: "UZ",
   initial: null,

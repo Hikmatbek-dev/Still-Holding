@@ -1,0 +1,199 @@
+# Ishga tushirish
+
+Quyidagi qadamlarni siz bajarasiz. Secret'lar hech qachon repoga yozilmaydi.
+`LAUNCH_AT` = 2026-12-31 10:00 UTC (Toshkent vaqti bilan 15:00).
+
+## 1. Workers Paid
+
+Cloudflare: **Workers & Pages → Plans → Workers Paid** (oyiga kamida 5 dollar).
+
+Busiz bo'lmaydi: bepul rejada kuniga 100 000 ta SQLite yozuvi bor, bitta halqa
+esa taxminan 10 ta yozuv. Ya'ni taxminan 10 000 qo'ldan keyin zanjir ertasigacha
+ishlamay qoladi.
+
+## 2. Domen
+
+1. Domenni Cloudflare'ga qo'shing (**Add a domain**) va nameserver'larni almashtiring. Bu bir necha soat olishi mumkin, birinchi shuni qiling.
+2. `wrangler.toml` da `[env.production.vars]` ichidagi `DOMAIN` ni yozing (sxemasiz, masalan `stillholding.world`).
+3. O'sha faylda `[env.production]` ostiga, `name` dan keyin qo'shing:
+
+   ```toml
+   routes = [{ pattern = "stillholding.world", custom_domain = true }]
+   workers_dev = false
+   ```
+
+Staging uchun ham xuddi shunday (masalan `staging.stillholding.world`).
+
+## 3. Turnstile
+
+1. Cloudflare: **Turnstile → Add widget**, turi **Managed**, hostname: domeningiz.
+2. *Site key* ni `wrangler.toml` dagi `TURNSTILE_SITE_KEY` ga yozing (u maxfiy emas).
+3. *Secret key*:
+
+```bash
+npx wrangler secret put TURNSTILE_SECRET --env production
+```
+
+Staging'da ochiq test kaliti turibdi. Uning secret'i ham ochiq: `1x0000000000000000000000000000000AA`.
+
+```bash
+npx wrangler secret put TURNSTILE_SECRET --env staging
+```
+
+## 4. Web Push kalitlari
+
+```bash
+npm run vapid
+```
+
+Ochiq kalitni `wrangler.toml` dagi `VAPID_PUBLIC_KEY` ga, maxfiysini secret'ga:
+
+```bash
+npx wrangler secret put VAPID_PRIVATE_KEY --env production
+```
+
+Kalitlarni saqlab qo'ying: almashtirilsa, eski obunachilarga xabar bormaydi.
+Kalit bo'lmasa, eslatma tugmalari ko'rinmaydi, qolgan hammasi ishlaydi.
+
+## 5. Admin
+
+Kamida 24 belgili tasodifiy token:
+
+```bash
+openssl rand -hex 24
+```
+
+```bash
+npx wrangler secret put ADMIN_TOKEN --env production
+```
+
+## 6. Ixtiyoriy
+
+- `CONTACT_EMAIL` (`wrangler.toml`): `/about` da ko'rinadigan email.
+- **Web Analytics**: Cloudflare'da saytni qo'shing, tokenni `ANALYTICS_TOKEN` ga yozing. Cloudflare taklif qiladigan avtomatik o'rnatishni o'chiring, aks holda skript ikki marta qo'yiladi.
+- **Telegram**: JSON qabul qilib kanalga yozadigan webhook manzili (Zapier, Make yoki o'z botingiz). `text` maydonida tayyor matn keladi:
+
+```bash
+npx wrangler secret put TELEGRAM_WEBHOOK_URL --env production
+```
+
+## 7. Deploy
+
+```bash
+npx wrangler login
+```
+
+```bash
+npm ci
+```
+
+```bash
+npm run deploy:staging
+```
+
+```bash
+npm run deploy:production
+```
+
+KV bazasi birinchi deploy'da avtomatik yaratiladi. `DOMAIN` yoki Turnstile kaliti
+yozilmagan bo'lsa, production deploy to'xtaydi.
+
+**Deploy'dan keyin saytni albatta bir marta oching.** Zanjir obyekti shunda
+uyg'onadi va `LAUNCH_AT` ga taymer qo'yadi.
+
+GitHub orqali avtomatik staging deploy uchun repo **Settings → Environments →
+staging** da `CLOUDFLARE_API_TOKEN` va `CLOUDFLARE_ACCOUNT_ID` secret'larini qo'shing.
+
+## 8. Startdan oldingi tekshiruv
+
+- [ ] Staging'da ikki qurilmadan qo'shilish ishlaydi.
+- [ ] Uzilish: staging `[env.staging.vars]` ga vaqtincha `CHAIN_WINDOW_MINUTES = "2"` yozib deploy qiling, 2 daqiqa kuting, yangi zanjirni boshlang, keyin qatorni o'chiring.
+- [ ] "Remind me" telefonda yoqiladi va xabar keladi.
+- [ ] `/h/1` havolasini Telegram va X'ga tashlab, rasmni ko'ring.
+- [ ] Production'da sanoq to'g'ri vaqtga boryapti.
+- [ ] Start paytida qo'shiladigan kamida bir nechta odam bor: 60 daqiqada hech kim qo'shilmasa, Chain #1 uziladi.
+
+## Yuklama testi
+
+Faqat staging'da. Vaqtincha kalit qo'ying, testdan keyin o'chiring:
+
+```bash
+npx wrangler secret put LOAD_TEST_KEY --env staging
+```
+
+```bash
+k6 run -e BASE=https://staging.stillholding.world -e LOAD_TEST_KEY=... load/load.js
+```
+
+```bash
+npx wrangler secret delete LOAD_TEST_KEY --env staging
+```
+
+## Admin buyruqlari
+
+```bash
+export SITE=https://stillholding.world TOKEN=...
+```
+
+Holat va shubhali tarmoqlar:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" $SITE/api/admin/stats
+```
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" $SITE/api/admin/networks
+```
+
+Favqulodda pauza (deadline muzlaydi, ekranda yoziladi) va davom ettirish:
+
+```bash
+curl -X POST -H "Authorization: Bearer $TOKEN" $SITE/api/admin/pause
+```
+
+```bash
+curl -X POST -H "Authorization: Bearer $TOKEN" $SITE/api/admin/resume
+```
+
+Boshlanish vaqtini o'zgartirish (faqat Chain #1 boshlanmaguncha):
+
+```bash
+curl -X POST -H "Authorization: Bearer $TOKEN" -d '{"at":"2026-12-31T10:00:00Z"}' $SITE/api/admin/launch
+```
+
+Botlarni belgilash: hisobdan chiqadi, o'chirilmaydi. **Ortga qaytarib bo'lmaydi.**
+`handIds`, `asn` yoki `ipHash` shart; `since` va `until` qo'shimcha filtr. ASN va
+IP xeshi 48 soatdan keyin o'chgani uchun, undan eski halqalar faqat `handIds` bilan belgilanadi:
+
+```bash
+curl -X POST -H "Authorization: Bearer $TOKEN" -d '{"asn":64500,"since":"2027-01-01T00:00:00Z"}' $SITE/api/admin/flag
+```
+
+## Sozlanadigan limitlar
+
+`wrangler.toml` dagi kerakli muhit `vars` bo'limiga yoziladi.
+
+| O'zgaruvchi | Standart | Ma'nosi |
+|---|---|---|
+| `IP_DAILY_LIMIT` | 50 | bitta IP'dan 24 soatda halqalar |
+| `COOLDOWN_HOURS` | 20 | bitta qurilma kutadigan vaqt |
+| `SUBNET_MINUTE_LIMIT` | 30 | /24 (IPv6: /48) tarmoqdan daqiqasiga |
+| `ASN_MINUTE_LIMIT` | 600 | bitta provayderdan daqiqasiga |
+| `DATACENTER_MINUTE_LIMIT` | 5 | data-center ASN'idan daqiqasiga |
+| `DATACENTER_ASNS` | ro'yxat | vergul bilan ajratilgan ASN'lar |
+
+**`IP_DAILY_LIMIT` nega 50.** Mobil operatorlar minglab abonentni bitta IP
+ortiga joylaydi (CGNAT), O'zbekistonda ham. Startdan keyin haqiqiy odamlardan
+`rate_limited` haqida shikoyat kelsa, yana ko'taring; `/api/admin/networks` da
+bitta IP'dan shubhali ko'p halqa ko'rinsa, pasaytiring.
+
+## Xarajat taxmini
+
+Bir halqa ≈ 10 ta SQLite yozuvi. Workers Paid ichida oyiga 50 mln yozuv bor,
+keyin har million uchun taxminan 1 dollar (aniq narxni Cloudflare sahifasidan tekshiring).
+
+| Kunlik foydalanuvchi | Yozuvlar, oyiga | Taxminiy yozuv xarajati |
+|---|---|---|
+| 1 000 | ~0,3 mln | reja ichida |
+| 100 000 | ~33 mln | reja ichida |
+| 1 000 000 | ~330 mln | ~280 dollar |
