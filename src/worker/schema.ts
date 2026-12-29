@@ -1,0 +1,73 @@
+export const SCHEMA = `
+CREATE TABLE IF NOT EXISTS chains (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  number INTEGER NOT NULL UNIQUE,
+  started_at INTEGER NOT NULL,
+  deadline INTEGER NOT NULL,
+  broken_at INTEGER,
+  hands_count INTEGER NOT NULL DEFAULT 0,
+  countries_count INTEGER NOT NULL DEFAULT 0,
+  last_position INTEGER NOT NULL DEFAULT 0,
+  last_hand_id INTEGER,
+  record_flag INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS hands (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  chain_id INTEGER NOT NULL,
+  position INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  country TEXT NOT NULL,
+  initial TEXT,
+  device_hash TEXT NOT NULL,
+  ip_hash TEXT,
+  asn INTEGER,
+  from_hand_id INTEGER,
+  is_saver INTEGER NOT NULL DEFAULT 0,
+  is_first INTEGER NOT NULL DEFAULT 0,
+  flagged INTEGER NOT NULL DEFAULT 0
+);
+CREATE UNIQUE INDEX IF NOT EXISTS hands_chain_position ON hands (chain_id, position);
+CREATE INDEX IF NOT EXISTS hands_device ON hands (device_hash, chain_id);
+CREATE INDEX IF NOT EXISTS hands_ip ON hands (ip_hash, created_at) WHERE ip_hash IS NOT NULL;
+CREATE TABLE IF NOT EXISTS devices (
+  device_hash TEXT PRIMARY KEY,
+  last_hold_at INTEGER NOT NULL,
+  streak_days INTEGER NOT NULL,
+  best_streak INTEGER NOT NULL,
+  invited_count INTEGER NOT NULL DEFAULT 0
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS daily_stats (
+  date TEXT NOT NULL,
+  country TEXT NOT NULL,
+  hands INTEGER NOT NULL DEFAULT 0,
+  saves INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (date, country)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS chain_countries (
+  chain_id INTEGER NOT NULL,
+  country TEXT NOT NULL,
+  hands INTEGER NOT NULL DEFAULT 0,
+  saves INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (chain_id, country)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS push_subs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  device_hash TEXT NOT NULL,
+  endpoint TEXT NOT NULL UNIQUE,
+  keys_json TEXT NOT NULL,
+  lang TEXT NOT NULL,
+  wants_launch INTEGER NOT NULL DEFAULT 0,
+  wants_danger INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  last_sent_at INTEGER
+);
+CREATE TABLE IF NOT EXISTS push_jobs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL,
+  chain_id INTEGER NOT NULL,
+  cursor INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS salts (day TEXT PRIMARY KEY, salt TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
+`;
