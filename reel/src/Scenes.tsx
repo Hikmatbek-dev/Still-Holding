@@ -47,7 +47,7 @@ export const HoldButton: React.FC<{ t: number; leaves?: boolean }> = ({ t, leave
 const secondsLeft = (t: number): number => {
   if (t >= JOIN) return t < JOIN + 1 ? 3600 : 3599;
   if (t >= CUT.join) return Math.max(1, 4 - Math.floor((t - CUT.join) / 0.2));
-  if (t < 8) return mix(3600, 599, ramp(t, 6.65, 8));
+  if (t < 8) return mix(3600, 599, ramp(t, 6.75, 8));
   return 599 * (1 - clamp((t - 8) / (SNAP - 8)));
 };
 
@@ -81,7 +81,7 @@ export const EndCard: React.FC<{ t: number }> = ({ t }) => {
       </div>
       <div style={{ ...centred(1010, 90), fontWeight: 700, fontSize: 64, letterSpacing: "-0.03em" }}><div><Spoken words={LINES.date} t={t} /></div></div>
       <div style={{ ...centred(1150, 160), fontWeight: 800, fontSize: 128, letterSpacing: "0.015em", fontVariantLigatures: "none" }}><div><Spoken words={LINES.domain} t={t} settled={AMBER} gap="0" /></div></div>
-      <div style={{ ...centred(1440, 60), fontWeight: 500, fontSize: 40, color: QUIET, opacity: ramp(t, 14.6, 15.2) }}>Made in Khiva, Uzbekistan</div>
+      <div style={{ ...centred(1440, 60), fontWeight: 500, fontSize: 40, color: QUIET, opacity: ramp(t, 14.6, 15.2) }}>Made in Khiva</div>
     </>
   );
 };
