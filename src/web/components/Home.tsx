@@ -13,7 +13,7 @@ import { WorldMap } from "./WorldMap";
 type Failure = HoldFailure | { ok: false; error: "network" };
 
 export function Home({ boot, t }: PageProps) {
-  const { state, hands, now, online, refresh } = useLive(boot.state!, boot.recent!);
+  const { state, hands, now, online, refresh } = useLive(boot.state!, boot.recent!, { isStatic: boot.static });
   const [mine, setMine] = useState<HoldSuccess | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);

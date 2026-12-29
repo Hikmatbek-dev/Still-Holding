@@ -10,6 +10,8 @@ export interface Env {
   /** This Worker's own address, with a scheme, when another host (Vercel) serves the pages at DOMAIN. */
   API_ORIGIN?: string;
   LAUNCH_AT: string;
+  /** Set only by scripts/build-static.mjs. */
+  STATIC?: boolean;
   TURNSTILE_SITE_KEY: string;
   TURNSTILE_SECRET?: string;
   /** Shown on /about. */

@@ -9,7 +9,7 @@ const POLL_MS = 10_000;
  * The live chain: WebSocket first, polling every 10 seconds while it is down.
  * `now` follows the server's clock; the device's clock only measures time passed.
  */
-export function useLive(initial: PublicState, initialHands: RecentHand[], useSocket = true) {
+export function useLive(initial: PublicState, initialHands: RecentHand[], { useSocket = true, isStatic = false } = {}) {
   const [state, setState] = useState(initial);
   const [hands, setHands] = useState(initialHands);
   const [now, setNow] = useState(initial.serverNow);
@@ -29,8 +29,10 @@ export function useLive(initial: PublicState, initialHands: RecentHand[], useSoc
   };
 
   useEffect(() => {
-    offset.current = initial.serverNow - performance.timeOrigin - performance.now();
+    offset.current = isStatic ? 0 : initial.serverNow - performance.timeOrigin - performance.now();
+    setNow(Date.now() + offset.current);
     const ticker = setInterval(() => setNow(Date.now() + offset.current), 1000);
+    if (isStatic) return () => clearInterval(ticker);
     let socket: WebSocket | null = null;
     let retry: ReturnType<typeof setTimeout>;
     let attempts = 0;

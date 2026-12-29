@@ -15,6 +15,8 @@ export interface Boot {
   domain: string;
   /** Where the browser reaches the chain; empty when it is the site itself. */
   apiOrigin: string;
+  /** A countdown page without a chain behind it: nothing to connect to, and the device's clock counts. */
+  static?: boolean;
   turnstileSiteKey: string;
   vapidPublicKey: string;
   contactEmail: string;

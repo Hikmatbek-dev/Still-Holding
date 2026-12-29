@@ -3,6 +3,22 @@
 Quyidagi qadamlarni siz bajarasiz. Secret'lar hech qachon repoga yozilmaydi.
 `LAUNCH_AT` = 2026-12-31 10:00 UTC (Toshkent vaqti bilan 15:00).
 
+## 0. Hozircha faqat sanoq (Vercel)
+
+Startgacha saytga zanjir shart emas: sanoq, xarita va matnlar oddiy fayl bo'lib
+Vercel'da turadi. Repo ildizida:
+
+```bash
+npx vercel deploy --prod
+```
+
+Keyin Vercel'da **Settings → Domains → Add** orqali `still.cdctf.uz` ni qo'shing
+va u ko'rsatgan CNAME yozuvini `cdctf.uz` DNS'ida yarating.
+
+**Bu sahifada qo'l qo'shib bo'lmaydi.** Startdan oldin quyidagi qadamlar bilan
+Worker'ni ishga tushiring va `vercel/` papkasini **shu Vercel loyihasiga** deploy
+qiling (7-bo'lim). Domen o'zgarmaydi.
+
 ## 1. Workers Paid
 
 Cloudflare: **Workers & Pages → Plans → Workers Paid** (oyiga kamida 5 dollar).

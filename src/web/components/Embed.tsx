@@ -3,7 +3,7 @@ import type { PageProps } from "./App";
 
 /** A small live counter for other sites. It polls instead of opening a socket. */
 export function Embed({ boot, t }: PageProps) {
-  const { state, now } = useLive(boot.state!, [], false);
+  const { state, now } = useLive(boot.state!, [], { useSocket: false, isStatic: boot.static });
   const { chain, status } = state;
   const { home } = t.m;
   const [label, figure] = !chain

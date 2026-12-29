@@ -87,6 +87,7 @@ export async function renderPage(request: Request, env: Env, ctx: ExecutionConte
     regions: (regions as Record<string, Record<string, string>>)[lang]!,
     domain: env.DOMAIN,
     apiOrigin: env.API_ORIGIN ?? "",
+    static: env.STATIC,
     turnstileSiteKey: env.TURNSTILE_SITE_KEY,
     vapidPublicKey: env.VAPID_PUBLIC_KEY ?? "",
     contactEmail: env.CONTACT_EMAIL ?? "",
