@@ -7,7 +7,7 @@ directory = "dist/client"
 binding = "ASSETS"
 html_handling = "none"
 not_found_handling = "none"
-run_worker_first = ["/*", "!/assets/*", "!/icons/*", "!/sw.js", "!/manifest.webmanifest"]
+run_worker_first = ["/*", "!/assets/*", "!/icons/*", "!/sw.js", "!/favicon.ico", "!/apple-touch-icon.png", "!/manifest.webmanifest"]
 
 [[rules]]
 type = "Data"
@@ -71,7 +71,7 @@ workers_dev = true
 [env.production.vars]
 ENVIRONMENT = "production"
 DOMAIN = "still.cdctf.uz"
-# Vercel serves the pages at DOMAIN; browsers reach the chain here. The same address stands in vercel/vercel.json.
+# Vercel serves the pages at DOMAIN; browsers reach the chain here. "npm run connect" writes it.
 API_ORIGIN = "https://still-holding.YOUR-SUBDOMAIN.workers.dev"
 LAUNCH_AT = "2026-12-31T10:00:00Z"
 TURNSTILE_SITE_KEY = ""

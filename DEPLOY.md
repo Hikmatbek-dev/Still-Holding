@@ -3,21 +3,18 @@
 Quyidagi qadamlarni siz bajarasiz. Secret'lar hech qachon repoga yozilmaydi.
 `LAUNCH_AT` = 2026-12-31 10:00 UTC (Toshkent vaqti bilan 15:00).
 
-## 0. Hozircha faqat sanoq (Vercel)
+## 0. Hozirgi holat
 
-Startgacha saytga zanjir shart emas: sanoq, xarita va matnlar oddiy fayl bo'lib
-Vercel'da turadi. Repo ildizida:
+`still.cdctf.uz` Vercel'da oddiy fayllar sifatida turibdi: sanoq, matnlar, 3 til.
+`/api/*` hali `404 {"error":"not_found"}` qaytaradi, chunki **Worker deploy qilinmagan**.
+Quyidagi 1–7 qadamlarsiz 31-dekabr 10:00 UTC da hech kim qo'l qo'sha olmaydi.
 
-```bash
-npx vercel deploy --prod
-```
-
-Keyin Vercel'da **Settings → Domains → Add** orqali `still.cdctf.uz` ni qo'shing
-va u ko'rsatgan CNAME yozuvini `cdctf.uz` DNS'ida yarating.
-
-**Bu sahifada qo'l qo'shib bo'lmaydi.** Startdan oldin quyidagi qadamlar bilan
-Worker'ni ishga tushiring va `vercel/` papkasini **shu Vercel loyihasiga** deploy
-qiling (7-bo'lim). Domen o'zgarmaydi.
+Tanlangan yo'l: sahifalar Vercel'da, zanjir Cloudflare Worker'da. Sababi:
+Worker'ga o'z domenini berish uchun butun `cdctf.uz` nameserver'larini Cloudflare'ga
+o'tkazish kerak bo'lardi. Ulangandan keyin Vercel hamma manzilni (`/api/*` ham)
+Worker'ga uzatadi. Brauzer esa `/api` va `/ws` uchun Worker'ga to'g'ridan-to'g'ri
+murojaat qiladi: shunda WebSocket ishlaydi va IP limitlari haqiqiy manzilni ko'radi.
+Shu sabab `/ws` `still.cdctf.uz` da emas, `workers.dev` manzilida ulanadi.
 
 ## 1. Workers Paid
 
@@ -27,21 +24,15 @@ Busiz bo'lmaydi: bepul rejada kuniga 100 000 ta SQLite yozuvi bor, bitta halqa
 esa taxminan 10 ta yozuv. Ya'ni taxminan 10 000 qo'ldan keyin zanjir ertasigacha
 ishlamay qoladi.
 
-## 2. Manzillar: Vercel va Cloudflare
+## 2. workers.dev subdomeni
 
-Sahifalarni `still.cdctf.uz` da Vercel ko'rsatadi. Zanjirning o'zi (taymer, baza,
-jonli ulanish) Cloudflare Worker'da ishlaydi va brauzer unga to'g'ridan-to'g'ri
-ulanadi. `cdctf.uz` nameserver'lariga tegilmaydi, faqat bitta DNS yozuvi qo'shiladi.
-
-1. Cloudflare: **Workers & Pages** sahifasida `workers.dev` subdomeningizni ko'ring (masalan `ali.workers.dev`).
-2. `YOUR-SUBDOMAIN` ni ikki joyda shu nomga almashtiring: `wrangler.toml` (`API_ORIGIN`) va `vercel/vercel.json`. Ular farq qilsa, production deploy to'xtaydi.
-
-Vercel qadamlari 7-bo'limda: avval Worker, keyin Vercel.
+Cloudflare: **Workers & Pages** sahifasida `nimadir.workers.dev` ni ko'ring.
+DNS'da hech narsa o'zgarmaydi: `still` CNAME yozuvi Vercel'da qoladi.
 
 ## 3. Turnstile
 
 1. Cloudflare: **Turnstile → Add widget**, turi **Managed**, hostname: `still.cdctf.uz`.
-2. *Site key* ni `wrangler.toml` dagi `TURNSTILE_SITE_KEY` ga yozing (u maxfiy emas).
+2. *Site key* ni 5-bo'limdan keyingi `npm run connect` ga berasiz (u maxfiy emas).
 3. *Secret key*:
 
 ```bash
@@ -60,7 +51,7 @@ npx wrangler secret put TURNSTILE_SECRET --env staging
 npm run vapid
 ```
 
-Ochiq kalitni `wrangler.toml` dagi `VAPID_PUBLIC_KEY` ga, maxfiysini secret'ga:
+Ochiq kalitni `npm run connect` ga berasiz, maxfiysini secret'ga:
 
 ```bash
 npx wrangler secret put VAPID_PRIVATE_KEY --env production
@@ -91,48 +82,49 @@ npx wrangler secret put ADMIN_TOKEN --env production
 npx wrangler secret put TELEGRAM_WEBHOOK_URL --env production
 ```
 
-## 7. Deploy
+## 7. Ulash va deploy
 
-```bash
-npx wrangler login
-```
+Tartib muhim: avval Worker, keyin Vercel. Aks holda sayt ishlamay turadi.
 
-```bash
-npm ci
-```
+1. Sozlamani yozish (`wrangler.toml` va `vercel.json` ni o'zi o'zgartiradi):
 
-```bash
-npm run deploy:staging
-```
+   ```bash
+   npm run connect -- SUBDOMEN.workers.dev SITE_KEY VAPID_OCHIQ_KALIT
+   ```
 
-```bash
-npm run deploy:production
-```
+2. Worker'ni deploy qilish (`npx wrangler login` dan keyin). Sozlama noto'g'ri bo'lsa, deploy to'xtaydi:
 
-Keyin Vercel (sahifalar):
+   ```bash
+   npm run deploy:production
+   ```
 
-```bash
-cd vercel
-```
+3. Worker javob beryaptimi (`200`, JSON ichida `serverNow`, `status`):
 
-```bash
-npx vercel deploy --prod
-```
+   ```bash
+   curl -i https://still-holding.SUBDOMEN.workers.dev/api/state
+   ```
 
-Vercel'da loyiha **Settings → Domains** ga `still.cdctf.uz` ni qo'shing. Vercel
-ko'rsatgan CNAME yozuvini `cdctf.uz` DNS'i turgan joyda yarating.
+4. O'zgarishlarni commit qilib `main` ga push qiling. Vercel o'zi qayta deploy qiladi.
+5. Endi shu javob asosiy domenda ham chiqishi kerak:
 
-KV bazasi birinchi deploy'da avtomatik yaratiladi. `DOMAIN` yoki Turnstile kaliti
-yozilmagan bo'lsa, production deploy to'xtaydi.
+   ```bash
+   curl -i https://still.cdctf.uz/api/state
+   ```
 
-**Deploy'dan keyin saytni albatta bir marta oching.** Zanjir obyekti shunda
-uyg'onadi va `LAUNCH_AT` ga taymer qo'yadi.
+Ochiq turgan eski sahifalar bir necha daqiqada o'zi yangilanadi.
+
+Secret'lar (3, 4, 5-bo'limlar) Worker birinchi marta deploy qilingandan keyin ham
+qo'yilishi mumkin, lekin `TURNSTILE_SECRET` siz har bir qo'l rad etiladi.
 
 GitHub orqali avtomatik staging deploy uchun repo **Settings → Environments →
 staging** da `CLOUDFLARE_API_TOKEN` va `CLOUDFLARE_ACCOUNT_ID` secret'larini qo'shing.
 
 ## 8. Startdan oldingi tekshiruv
 
+- [ ] `npx wrangler secret list --env production` da `TURNSTILE_SECRET`, `VAPID_PRIVATE_KEY`, `ADMIN_TOKEN` bor.
+- [ ] `/api/state` dagi `launchAt` = `1798711200000` (2026-12-31T10:00:00Z), `status` = `"waiting"`.
+- [ ] `still.cdctf.uz` da "Remind me" tugmasi chiqadi va yoqiladi.
+- [ ] Start mashqi: staging'da `LAUNCH_AT` ni 5 daqiqa keyinga qo'yib deploy qiling, telefonda sahifani ochiq qoldiring. Nolda tugma o'zi chiqishi va bosilishi kerak.
 - [ ] Staging'da ikki qurilmadan qo'shilish ishlaydi.
 - [ ] Uzilish: staging `[env.staging.vars]` ga vaqtincha `CHAIN_WINDOW_MINUTES = "2"` yozib deploy qiling, 2 daqiqa kuting, yangi zanjirni boshlang, keyin qatorni o'chiring.
 - [ ] "Remind me" telefonda yoqiladi va xabar keladi.
