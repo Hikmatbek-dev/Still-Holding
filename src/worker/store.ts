@@ -35,6 +35,20 @@ export interface PushBatch {
   subs: { id: number; endpoint: string; keysJson: string; lang: string }[];
 }
 
+/** Which hands to flag. Given conditions must all match. */
+export interface FlagFilter {
+  handIds?: number[];
+  asn?: number;
+  ipHash?: string;
+  since?: number;
+  until?: number;
+}
+
+export interface NetworkReport {
+  asns: { asn: number; hands: number; devices: number }[];
+  ips: { ipHash: string; asn: number | null; hands: number }[];
+}
+
 type Awaitable<T> = T | Promise<T>;
 
 /**
@@ -56,6 +70,16 @@ export interface ChainStore {
   /** The latest hands, oldest first. */
   recent(limit: number): Awaitable<RecentHand[]>;
   stats(now: number): Awaitable<Stats>;
+  /** Freezes the deadline. */
+  pause(now: number): Awaitable<void>;
+  /** Moves the deadline by the length of the pause. */
+  resume(now: number): Awaitable<void>;
+  /** Returns false when Chain #1 has already started. */
+  setLaunchAt(at: number, now: number): Awaitable<boolean>;
+  /** Takes hands out of the public counts without deleting them. Returns how many. */
+  flag(filter: FlagFilter): Awaitable<number>;
+  /** The busiest networks of the last 24 hours. */
+  networks(now: number): Awaitable<NetworkReport>;
   /** Forgets IP hashes, ASNs and salts older than 48 hours. Returns true when there is more to do. */
   cleanup(now: number): Awaitable<boolean>;
   /** Events since the last call, for notifications. */

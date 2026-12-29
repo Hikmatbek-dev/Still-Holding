@@ -2,9 +2,11 @@ import { DurableObject } from "cloudflare:workers";
 import { makeRules } from "../shared/rules";
 import type { DeviceInfo, HoldResult, LiveMessage, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
 import type { Env } from "./env";
+import { NetworkLimiter, parseLimits } from "./network-limiter";
 import { SqliteChainStore } from "./sqlite-store";
 import { pushPayload } from "./push-text";
 import { notifyTelegram } from "./telegram";
+import type { FlagFilter, NetworkReport } from "./store";
 import { sendPush, type PushKeys, type Vapid } from "./webpush";
 
 const HOUR = 3_600_000;
@@ -34,6 +36,7 @@ export class ChainDO extends DurableObject<Env> {
   /** Replaced by a fake clock in tests. */
   clock = () => Date.now();
   readonly store: SqliteChainStore;
+  private readonly limiter: NetworkLimiter;
   private cleanupAt: number;
   private pendingHands: RecentHand[] = [];
   private broadcastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -52,6 +55,7 @@ export class ChainDO extends DurableObject<Env> {
       Date.parse(env.LAUNCH_AT),
       now,
     );
+    this.limiter = new NetworkLimiter(parseLimits(env));
     this.cleanupAt = now + HOUR;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     ctx.blockConcurrencyWhile(() => this.scheduleAlarm());
@@ -158,6 +162,7 @@ export class ChainDO extends DurableObject<Env> {
   async hold(input: HoldInput): Promise<HoldResult> {
     const DAY = 24 * HOUR;
     const arrival = this.clock();
+    if (!this.limiter.allow(input.ip, input.asn, arrival)) return { ok: false, error: "rate_limited" };
     const deviceHash = await this.hashDevice(input.deviceId);
     const today = await sha256(input.ip + this.store.ipSalt(arrival));
     const yesterday = await sha256(input.ip + this.store.ipSalt(arrival - DAY));
@@ -178,6 +183,47 @@ export class ChainDO extends DurableObject<Env> {
     }
     await this.afterChange();
     return result;
+  }
+
+  async pause(): Promise<PublicState> {
+    this.store.pause(this.clock());
+    return this.changedByAdmin();
+  }
+
+  async resume(): Promise<PublicState> {
+    this.store.resume(this.clock());
+    return this.changedByAdmin();
+  }
+
+  async setLaunchAt(at: number): Promise<boolean> {
+    const done = this.store.setLaunchAt(at, this.clock());
+    await this.changedByAdmin();
+    return done;
+  }
+
+  async flag(filter: FlagFilter): Promise<{ flagged: number }> {
+    const flagged = this.store.flag(filter);
+    await this.changedByAdmin();
+    return { flagged };
+  }
+
+  networks(): NetworkReport {
+    return this.store.networks(this.clock());
+  }
+
+  async adminStats() {
+    return {
+      state: await this.state(),
+      sockets: this.ctx.getWebSockets().length,
+      pushSubscribers: this.store.pushSubscribers(),
+      refusedByNetworkLimit: this.limiter.refused,
+      databaseBytes: this.ctx.storage.sql.databaseSize,
+    };
+  }
+
+  private async changedByAdmin(): Promise<PublicState> {
+    this.queueBroadcast();
+    return this.state();
   }
 
   override async alarm(): Promise<void> {

@@ -1,8 +1,9 @@
+import { handleAdmin } from "./admin";
 import { chainOf, handleApi } from "./api";
 import type { Env } from "./env";
 import { handleOg } from "./og";
 import { renderPage, robots, sitemap } from "./pages";
-import { isOwnOrigin } from "./request";
+import { clientOf, isOwnOrigin } from "./request";
 
 export { ChainDO } from "./chain-do";
 
@@ -21,6 +22,12 @@ const CSP = [
 async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const { pathname } = url;
+  // Requests that cost something: writes, new sockets and drawing pictures.
+  if ((request.method === "POST" || pathname === "/ws" || pathname.startsWith("/og/")) && env.API_LIMITER) {
+    const { success } = await env.API_LIMITER.limit({ key: clientOf(request, env).ip });
+    if (!success) return Response.json({ ok: false, error: "rate_limited" }, { status: 429 });
+  }
+  if (pathname.startsWith("/api/admin/")) return handleAdmin(request, env, pathname);
   if (pathname.startsWith("/api/")) {
     const response = await handleApi(request, env, ctx, pathname);
     response.headers.set("access-control-allow-origin", `https://${env.DOMAIN}`);

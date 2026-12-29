@@ -18,8 +18,18 @@ export interface Env {
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
   TELEGRAM_WEBHOOK_URL?: string;
+  /** At least 24 characters; without it the admin API is off. */
+  ADMIN_TOKEN?: string;
+  /** Staging only: lets the load test pretend to come from many places. */
+  LOAD_TEST_KEY?: string;
+  /** Requests a minute from one IP to one data centre. */
+  API_LIMITER?: RateLimit;
   // Optional tuning; defaults are in the code.
   CHAIN_WINDOW_MINUTES?: string;
   COOLDOWN_HOURS?: string;
   IP_DAILY_LIMIT?: string;
+  SUBNET_MINUTE_LIMIT?: string;
+  ASN_MINUTE_LIMIT?: string;
+  DATACENTER_MINUTE_LIMIT?: string;
+  DATACENTER_ASNS?: string;
 }

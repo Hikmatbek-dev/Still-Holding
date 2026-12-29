@@ -13,8 +13,9 @@
     "typecheck": "npm run gen && tsc --noEmit",
     "test": "npm run build && vitest run",
     "size": "node scripts/check-size.mjs",
+    "vapid": "node scripts/vapid.mjs",
     "deploy:staging": "npm run build && wrangler deploy --env staging",
-    "deploy:production": "npm run build && wrangler deploy --env production"
+    "deploy:production": "node scripts/check-config.mjs && npm run build && wrangler deploy --env production"
   },
   "dependencies": {
     "@resvg/resvg-wasm": "^2.6.2",

@@ -1,7 +1,7 @@
 import { isPastDeadline, isSave, nextAllowedAt, nextStreak, utcDay, type Rules } from "../shared/rules";
 import type { ChainInfo, ChainSummary, CountryStats, DeviceInfo, HoldResult, LastHand, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
 import { SCHEMA } from "./schema";
-import type { ChainEvent, ChainStore, HoldCommand, PushBatch, PushKind, PushSubscriptionInput } from "./store";
+import type { ChainEvent, ChainStore, FlagFilter, HoldCommand, NetworkReport, PushBatch, PushKind, PushSubscriptionInput } from "./store";
 
 const HOUR = 3_600_000;
 /** One hour of margin, because cleanup runs hourly: nothing lives longer than 48 hours. */
@@ -358,7 +358,7 @@ export class SqliteChainStore implements ChainStore {
     return {
       serverNow: now,
       launchAt: this.launchAt(),
-      status: chain?.status ?? "waiting",
+      status: chain?.status ?? (this.pausedAt() !== null ? "paused" : "waiting"),
       chain,
       lastHand,
       record: this.best(),
@@ -376,6 +376,85 @@ export class SqliteChainStore implements ChainStore {
       id: row.id, position: row.position, chain: row.number, chainStartedAt: row.started_at, country: row.country, initial: row.initial,
       at: row.created_at, isFirst: row.is_first === 1, isSaver: row.is_saver === 1,
     };
+  }
+
+  pause(now: number): void {
+    this.settle(now);
+    if (this.pausedAt() === null) this.setSetting("paused_at", String(now));
+  }
+
+  resume(now: number): void {
+    const pausedAt = this.pausedAt();
+    if (pausedAt === null) return;
+    this.storage.transactionSync(() => {
+      this.run("DELETE FROM settings WHERE key = 'paused_at'");
+      this.run("UPDATE chains SET deadline = deadline + ? WHERE broken_at IS NULL", now - pausedAt);
+      // Paused across the launch: Chain #1 starts now, with a full hour.
+      if (!this.currentChain() && this.launchAt() < now) this.setSetting("launch_at", String(now));
+    });
+  }
+
+  setLaunchAt(at: number, now: number): boolean {
+    this.settle(now);
+    if (this.currentChain()) return false;
+    this.setSetting("launch_at", String(at));
+    return true;
+  }
+
+  flag(filter: FlagFilter): number {
+    const conditions: string[] = [];
+    const args: SqlStorageValue[] = [];
+    const where = (sql: string, value: SqlStorageValue | undefined) => {
+      if (value === undefined) return;
+      conditions.push(sql);
+      args.push(value);
+    };
+    where("id IN (SELECT value FROM json_each(?))", filter.handIds && JSON.stringify(filter.handIds));
+    where("asn = ?", filter.asn);
+    where("ip_hash = ?", filter.ipHash);
+    where("created_at >= ?", filter.since);
+    where("created_at <= ?", filter.until);
+    if (conditions.length === 0) return 0;
+
+    return this.storage.transactionSync(() => {
+      const hands = this.all<HandRow>(`UPDATE hands SET flagged = 1 WHERE flagged = 0 AND ${conditions.join(" AND ")} RETURNING *`, ...args);
+      for (const hand of hands) {
+        this.run("UPDATE chains SET hands_count = hands_count - 1 WHERE id = ?", hand.chain_id);
+        this.run("UPDATE chain_countries SET hands = hands - 1, saves = saves - ? WHERE chain_id = ? AND country = ?", hand.is_saver, hand.chain_id, hand.country);
+        this.run("UPDATE daily_stats SET hands = hands - 1, saves = saves - ? WHERE date = ? AND country = ?", hand.is_saver, utcDay(hand.created_at), hand.country);
+      }
+      for (const chainId of new Set(hands.map((hand) => hand.chain_id))) {
+        this.run(
+          `UPDATE chains SET
+             countries_count = (SELECT COUNT(*) FROM chain_countries WHERE chain_id = chains.id AND hands > 0 AND country <> 'XX'),
+             last_hand_id = (SELECT id FROM hands WHERE chain_id = chains.id AND flagged = 0 ORDER BY position DESC LIMIT 1)
+           WHERE id = ?`,
+          chainId,
+        );
+      }
+      this.bestBroken = undefined;
+      return hands.length;
+    });
+  }
+
+  networks(now: number): NetworkReport {
+    const since = now - 24 * HOUR;
+    return {
+      asns: this.all(
+        `SELECT asn, COUNT(*) AS hands, COUNT(DISTINCT device_hash) AS devices FROM hands
+         WHERE asn IS NOT NULL AND created_at > ? AND flagged = 0 GROUP BY asn ORDER BY hands DESC LIMIT 50`,
+        since,
+      ),
+      ips: this.all(
+        `SELECT ip_hash AS ipHash, asn, COUNT(*) AS hands FROM hands
+         WHERE ip_hash IS NOT NULL AND created_at > ? AND flagged = 0 GROUP BY ip_hash HAVING hands > 1 ORDER BY hands DESC LIMIT 50`,
+        since,
+      ),
+    };
+  }
+
+  pushSubscribers(): number {
+    return this.all<{ n: number }>("SELECT COUNT(*) AS n FROM push_subs")[0]!.n;
   }
 
   recent(limit: number): RecentHand[] {
