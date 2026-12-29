@@ -1,5 +1,5 @@
 import { parseInitial } from "../shared/rules";
-import type { HoldErrorCode, HoldResult, PublicState } from "../shared/types";
+import type { HoldErrorCode, HoldResult, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
 import type { Env } from "./env";
 import { clientOf, isOwnOrigin, parseDeviceId, parseHandId, readJson } from "./request";
 import { verifyTurnstile } from "./turnstile";
@@ -25,24 +25,43 @@ const fail = (error: HoldErrorCode) => json({ ok: false, error }, ERROR_STATUS[e
 // The DOM types, needed by the UI, hide the Workers-only default cache.
 const edgeCache = () => (caches as unknown as { default: Cache }).default;
 
-const STATE_TTL = 2_000;
-let memo: { at: number; state: PublicState } | null = null;
+const memo = new Map<string, { at: number; data: unknown }>();
 
 /**
- * The live state, shared for two seconds inside the isolate and the data
- * centre, so that readers never put load on the Durable Object.
+ * Data shared for a few seconds inside the isolate and the data centre, so
+ * that readers never put load on the Durable Object.
  */
-export async function getState(env: Env, ctx: ExecutionContext): Promise<PublicState> {
-  const load = () => chainOf(env).state() as Promise<PublicState>;
+async function shared<T>(env: Env, ctx: ExecutionContext, name: string, seconds: number, load: () => Promise<T>): Promise<T> {
   if (env.ENVIRONMENT === "dev") return load();
-  if (memo && Date.now() - memo.at < STATE_TTL) return memo.state;
-  const key = `https://${env.DOMAIN}/__cache/state`;
+  const known = memo.get(name);
+  if (known && Date.now() - known.at < seconds * 1000) return known.data as T;
+  const key = `https://${env.DOMAIN}/__cache/${name}`;
   const hit = await edgeCache().match(key);
-  const state = hit ? await hit.json<PublicState>() : await load();
-  if (!hit) ctx.waitUntil(edgeCache().put(key, json(state, 200, `public, s-maxage=${STATE_TTL / 1000}`)));
-  memo = { at: Date.now(), state };
-  return state;
+  const data = hit ? await hit.json<T>() : await load();
+  if (!hit) ctx.waitUntil(edgeCache().put(key, json(data, 200, `public, s-maxage=${seconds}`)));
+  memo.set(name, { at: Date.now(), data });
+  return data;
 }
+
+export const getState = (env: Env, ctx: ExecutionContext) =>
+  shared(env, ctx, "state", 2, () => chainOf(env).state() as Promise<PublicState>);
+
+export const getRecent = (env: Env, ctx: ExecutionContext) =>
+  shared(env, ctx, "recent", 10, () => chainOf(env).recent() as Promise<RecentHand[]>);
+
+const STATS_SECONDS = 60;
+
+/** Statistics go through KV, so the whole world computes them about once a minute. */
+export const getStats = (env: Env, ctx: ExecutionContext) =>
+  shared(env, ctx, "stats", 30, async () => {
+    const cached = env.ENVIRONMENT === "dev" ? null : await env.STATS.get<Stats>("stats", "json");
+    if (cached) return cached;
+    const stats = (await chainOf(env).stats()) as Stats;
+    ctx.waitUntil(env.STATS.put("stats", JSON.stringify(stats), { expirationTtl: STATS_SECONDS }));
+    return stats;
+  });
+
+export const getHand = async (env: Env, id: number) => (await chainOf(env).hand(id)) as PublicHand | null;
 
 async function hold(request: Request, env: Env): Promise<Response> {
   const body = await readJson(request);
@@ -58,7 +77,7 @@ async function hold(request: Request, env: Env): Promise<Response> {
     fromHandId: parseHandId(body.from),
     start: body.start === true,
   })) as HoldResult;
-  if (result.ok) memo = null;
+  if (result.ok) memo.delete("state");
   return json(result, result.ok ? 200 : ERROR_STATUS[result.error]);
 }
 
@@ -66,10 +85,14 @@ export async function handleApi(request: Request, env: Env, ctx: ExecutionContex
   if (request.method === "GET") {
     if (path === "/api/health") return json({ ok: true, environment: env.ENVIRONMENT });
     if (path === "/api/state") return json(await getState(env, ctx), 200, "public, max-age=2");
+    if (path === "/api/recent") return json(await getRecent(env, ctx), 200, "public, max-age=10");
+    if (path === "/api/stats") return json(await getStats(env, ctx), 200, "public, max-age=30");
+    if (path === "/api/chains") return json((await getStats(env, ctx)).chains, 200, "public, max-age=30");
+    if (path === "/api/countries") return json((await getStats(env, ctx)).countries, 200, "public, max-age=30");
     const handId = path.match(/^\/api\/hand\/(\d+)$/)?.[1];
     if (handId) {
       const id = parseHandId(handId);
-      const hand = id && (await chainOf(env).hand(id));
+      const hand = id && (await getHand(env, id));
       return hand ? json(hand, 200, "public, max-age=300") : json({ error: "not_found" }, 404);
     }
   }

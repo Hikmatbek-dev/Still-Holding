@@ -1,4 +1,4 @@
-import type { HoldResult, PublicHand, PublicState } from "../shared/types";
+import type { HoldResult, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
 
 export interface HoldCommand {
   now: number;
@@ -32,6 +32,9 @@ export interface ChainStore {
   hold(cmd: HoldCommand): Awaitable<HoldResult>;
   state(now: number): Awaitable<PublicState>;
   hand(id: number): Awaitable<PublicHand | null>;
+  /** The latest hands, oldest first. */
+  recent(limit: number): Awaitable<RecentHand[]>;
+  stats(now: number): Awaitable<Stats>;
   /** Forgets IP hashes, ASNs and salts older than 48 hours. Returns true when there is more to do. */
   cleanup(now: number): Awaitable<boolean>;
   /** Events since the last call, for notifications. */

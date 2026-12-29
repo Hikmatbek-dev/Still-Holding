@@ -1,1 +1,105 @@
-{ "tagline": "Humanity is still holding. Don't let go." }
+{
+  "lang": { "name": "English", "numbers": "en" },
+  "meta": {
+    "title": "Still Holding: humanity's chain",
+    "description": "One live chain for the whole world. Press Hold on once a day and become its next link. If nobody joins for 60 minutes, it breaks.",
+    "chains": "Every chain so far",
+    "countries": "Countries",
+    "about": "About",
+    "privacy": "Privacy",
+    "hand": "Hand #{position} of Chain #{chain}",
+    "notFound": "Page not found"
+  },
+  "nav": { "home": "The chain", "chains": "History", "countries": "Countries", "about": "About", "privacy": "Privacy", "language": "Language", "madeBy": "Made in Khiva by INNO-ONE" },
+  "days": "{n}d",
+  "home": {
+    "holdingFor": "Humanity has been holding for",
+    "hands": { "one": "{n} hand", "other": "{n} hands" },
+    "countries": { "one": "{n} country", "other": "{n} countries" },
+    "deadline": "Chain breaks in",
+    "calm": "Every new hand resets the hour.",
+    "danger": "The chain is about to break. Save it.",
+    "lastHand": "Last hand: {ago} · {place}",
+    "noHands": "Nobody is holding yet. Be the first hand.",
+    "map": "Map of the last 200 hands. Dots show countries, never exact places.",
+    "waitingTitle": "The first chain of 2027 starts in",
+    "waitingNote": "That moment is midnight in Kiritimati, the first place on Earth to enter 2027.",
+    "broken": "Chain #{number} broke",
+    "brokenDetail": "At {time} UTC, after {duration} and {hands}.",
+    "brokenLast": "The last hand was from {place}.",
+    "brokenEmpty": "Nobody joined in time.",
+    "paused": "The chain is paused",
+    "pausedNote": "We stopped the clock because of a technical problem. The deadline is frozen and will continue from the same second.",
+    "record": "Longest chain: #{number}, {duration}",
+    "recordNow": "This is the longest chain ever.",
+    "offline": "Reconnecting…"
+  },
+  "hold": {
+    "button": "Hold on",
+    "start": "Start Chain #{number}",
+    "busy": "Reaching out…",
+    "initial": "First letter of your name",
+    "initialHint": "Optional. One letter, shown to the next person.",
+    "you": "You are hand #{position}.",
+    "holding": "You're holding {who}.",
+    "first": "First hand of Chain #{number}",
+    "saver": "Saved the chain",
+    "tomorrow": "Come back tomorrow to hold again.",
+    "streak": "Day {n} in a row",
+    "next": "You can hold again in {time}",
+    "ready": "You can hold again now."
+  },
+  "error": {
+    "too_soon": "You have already held today. Next time in {time}.",
+    "chain_broken": "Chain #{number} broke at {time} UTC, before your hand arrived. You can start the next one.",
+    "bot_check_failed": "We could not confirm that you are human. Reload the page and try again.",
+    "rate_limited": "Too many hands from your network today. Try again later or from another connection.",
+    "paused": "The chain is paused. Your hand was not counted. Come back soon.",
+    "not_started": "The chain has not started yet.",
+    "bad_request": "Something was wrong with that request. Reload the page and try again.",
+    "network": "No connection. Your hand was not counted. Try again."
+  },
+  "chains": {
+    "title": "Every chain so far",
+    "record": "Longest chain",
+    "live": "still holding",
+    "number": "Chain", "duration": "Held for", "hands": "Hands", "countries": "Countries", "last": "Last hand",
+    "empty": "No chain has started yet."
+  },
+  "countries": {
+    "title": "Who is holding",
+    "country": "Country", "today": "Today", "total": "All time", "saves": "Saves",
+    "note": "A save is a hand that joined with less than 5 minutes left. Today is counted in UTC.",
+    "empty": "No hands yet."
+  },
+  "hand": {
+    "title": "Hand #{position}",
+    "from": "{who} joined Chain #{chain} on {time} UTC.",
+    "cta": "Hold on too"
+  },
+  "about": {
+    "title": "About",
+    "sections": [
+      { "title": "What this is", "body": ["There is one chain in the world. Each person who presses Hold on takes the hand of the person before them and becomes the next link.", "If nobody joins for 60 minutes, the chain breaks. Everyone sees it, and it stays in the history."] },
+      { "title": "The rules", "body": ["Only one chain is alive at a time.", "Every new hand gives the chain another 60 minutes. Only our server's clock counts.", "You can hold once every 20 hours, so you can come back at about the same time each day.", "If you join with less than 5 minutes left, you saved the chain.", "After a break, the next person to press the button starts a new chain."] },
+      { "title": "Why it exists", "body": ["It cannot be won, bought or finished. It only works while strangers keep showing up for each other."] },
+      { "title": "Who made it", "body": ["Made in Khiva, Uzbekistan by INNO-ONE."] }
+    ],
+    "contact": "Contact: {email}"
+  },
+  "privacy": {
+    "title": "Privacy",
+    "sections": [
+      { "title": "In short", "body": ["No accounts, no names, no email addresses, no ads, no tracking scripts."] },
+      { "title": "What we keep about a hand", "body": ["Its number, the time, your country, the badges it earned and, if you typed one, a single letter. These are public and stay in the history.", "If you came by someone's link, the number of that person's hand."] },
+      { "title": "Your device", "body": ["Your browser creates a random ID and keeps it in local storage and in a cookie. It is used for the 20-hour wait, your days in a row and the people you invited. On our server we store only a scrambled form (a salted hash) of it.", "We also keep your language choice in a cookie."] },
+      { "title": "Your IP address", "body": ["We never store it. To stop bots we store a hash made with a secret that changes every day, and the number of your internet provider's network. Both are deleted within 48 hours."] },
+      { "title": "Your location", "body": ["Only the country, as reported by our hosting provider. Dots on the map are placed at random inside or near the country."] },
+      { "title": "Other services", "body": ["The site runs on Cloudflare. When you press Hold on, Cloudflare Turnstile checks that you are human and sees your IP address and browser details to do it. We may count visits with Cloudflare Web Analytics, which uses no cookies."] },
+      { "title": "How to erase your ID", "body": ["Clear this site's data in your browser. After that nothing links you to your past hands."] }
+    ]
+  },
+  "ago": { "now": "just now", "minutes": "{n} min ago" },
+  "somewhere": "somewhere on Earth",
+  "notFound": { "title": "Nobody is holding here", "body": "This page does not exist.", "back": "Back to the chain" }
+}

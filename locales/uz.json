@@ -1,0 +1,105 @@
+{
+  "lang": { "name": "Oʻzbekcha", "numbers": "ru" },
+  "meta": {
+    "title": "Still Holding: insoniyat zanjiri",
+    "description": "Butun dunyo uchun bitta jonli zanjir. Kuniga bir marta «Ushlayman» tugmasini bosing va keyingi halqa boʻling. 60 daqiqa hech kim qoʻshilmasa, zanjir uziladi.",
+    "chains": "Barcha zanjirlar",
+    "countries": "Davlatlar",
+    "about": "Loyiha haqida",
+    "privacy": "Maxfiylik",
+    "hand": "#{position}-qoʻl, #{chain}-zanjir",
+    "notFound": "Sahifa topilmadi"
+  },
+  "nav": { "home": "Zanjir", "chains": "Tarix", "countries": "Davlatlar", "about": "Loyiha haqida", "privacy": "Maxfiylik", "language": "Til", "madeBy": "Xivada yaratilgan, INNO-ONE" },
+  "days": "{n} kun",
+  "home": {
+    "holdingFor": "Insoniyat qoʻl ushlashib turibdi:",
+    "hands": { "other": "{n} ta qoʻl" },
+    "countries": { "other": "{n} ta davlat" },
+    "deadline": "Zanjir uzilishiga qoldi",
+    "calm": "Har bir yangi qoʻl yana bir soat beradi.",
+    "danger": "Zanjir uzilay deb turibdi. Uni qutqaring.",
+    "lastHand": "Oxirgi qoʻl: {ago} · {place}",
+    "noHands": "Hali hech kim ushlamayapti. Birinchi qoʻl boʻling.",
+    "map": "Oxirgi 200 ta qoʻl xaritasi. Nuqtalar aniq joyni emas, davlatni koʻrsatadi.",
+    "waitingTitle": "2027-yilning birinchi zanjiri boshlanishiga qoldi",
+    "waitingNote": "Bu payt Kiritimati orolida yarim tun boʻladi: 2027-yil Yer yuzida birinchi boʻlib oʻsha yerga kiradi.",
+    "broken": "#{number}-zanjir uzildi",
+    "brokenDetail": "Vaqti: {time} UTC. {duration} davom etdi, {hands} qoʻshildi.",
+    "brokenLast": "Oxirgi qoʻl: {place}.",
+    "brokenEmpty": "Hech kim vaqtida qoʻshilmadi.",
+    "paused": "Zanjir pauzada",
+    "pausedNote": "Texnik nosozlik sababli soatni toʻxtatdik. Qolgan vaqt muzlatilgan va oʻsha soniyadan davom etadi.",
+    "record": "Eng uzun zanjir: #{number}, {duration}",
+    "recordNow": "Bu hozirgacha eng uzun zanjir.",
+    "offline": "Qayta ulanmoqda…"
+  },
+  "hold": {
+    "button": "Ushlayman",
+    "start": "#{number}-zanjirni boshlash",
+    "busy": "Qoʻl uzatilmoqda…",
+    "initial": "Ismingizning birinchi harfi",
+    "initialHint": "Ixtiyoriy. Bitta harf, uni keyingi odam koʻradi.",
+    "you": "Siz #{position}-qoʻlsiz.",
+    "holding": "Siz ushlab turgan qoʻl: {who}.",
+    "first": "#{number}-zanjirning birinchi qoʻli",
+    "saver": "Zanjirni qutqardingiz",
+    "tomorrow": "Ertaga yana ushlash uchun qayting.",
+    "streak": "Ketma-ket {n}-kun",
+    "next": "Yana ushlash mumkin: {time} dan keyin",
+    "ready": "Endi yana ushlashingiz mumkin."
+  },
+  "error": {
+    "too_soon": "Bugun allaqachon ushladingiz. Keyingi safar {time} dan keyin.",
+    "chain_broken": "#{number}-zanjir qoʻlingiz yetib kelguncha, {time} UTC da uzildi. Keyingisini boshlashingiz mumkin.",
+    "bot_check_failed": "Odam ekaningizni tasdiqlay olmadik. Sahifani yangilab, qayta urinib koʻring.",
+    "rate_limited": "Bugun tarmogʻingizdan juda koʻp qoʻl qoʻshildi. Keyinroq yoki boshqa internet orqali urinib koʻring.",
+    "paused": "Zanjir pauzada. Qoʻlingiz hisobga olinmadi. Birozdan keyin qayting.",
+    "not_started": "Zanjir hali boshlanmagan.",
+    "bad_request": "Soʻrovda xatolik bor. Sahifani yangilab, qayta urinib koʻring.",
+    "network": "Internet yoʻq. Qoʻlingiz hisobga olinmadi. Qayta urinib koʻring."
+  },
+  "chains": {
+    "title": "Barcha zanjirlar",
+    "record": "Eng uzun zanjir",
+    "live": "hali uzilmagan",
+    "number": "Zanjir", "duration": "Davomiyligi", "hands": "Qoʻllar", "countries": "Davlatlar", "last": "Oxirgi qoʻl",
+    "empty": "Hali birorta zanjir boshlanmagan."
+  },
+  "countries": {
+    "title": "Kimlar ushlab turibdi",
+    "country": "Davlat", "today": "Bugun", "total": "Jami", "saves": "Qutqarishlar",
+    "note": "Qutqarish: 5 daqiqadan kam qolganda qoʻshilgan qoʻl. Kun UTC boʻyicha hisoblanadi.",
+    "empty": "Hali birorta qoʻl yoʻq."
+  },
+  "hand": {
+    "title": "#{position}-qoʻl",
+    "from": "{who}. #{chain}-zanjir, {time} UTC.",
+    "cta": "Men ham ushlayman"
+  },
+  "about": {
+    "title": "Loyiha haqida",
+    "sections": [
+      { "title": "Bu nima", "body": ["Dunyoda bitta zanjir bor. «Ushlayman» tugmasini bosgan har bir odam oldingi odamning qoʻlini ushlaydi va keyingi halqaga aylanadi.", "60 daqiqa davomida hech kim qoʻshilmasa, zanjir uziladi. Buni hamma koʻradi va u tarixda qoladi."] },
+      { "title": "Qoidalar", "body": ["Bir vaqtda faqat bitta zanjir yashaydi.", "Har bir yangi qoʻl zanjirga yana 60 daqiqa beradi. Faqat serverimiz soati hisobga olinadi.", "Har 20 soatda bir marta ushlash mumkin, shunda har kuni taxminan bir vaqtda qaytasiz.", "5 daqiqadan kam qolganda qoʻshilsangiz, zanjirni qutqargan boʻlasiz.", "Uzilgandan keyin tugmani birinchi bosgan odam yangi zanjirni boshlaydi."] },
+      { "title": "Nega kerak", "body": ["Bu yerda yutib ham, sotib olib ham, oxiriga yetib ham boʻlmaydi. U faqat notanish odamlar bir-biri uchun kelib turgandagina ishlaydi."] },
+      { "title": "Kim yaratgan", "body": ["Xivada (Oʻzbekiston) INNO-ONE tomonidan yaratilgan."] }
+    ],
+    "contact": "Aloqa: {email}"
+  },
+  "privacy": {
+    "title": "Maxfiylik",
+    "sections": [
+      { "title": "Qisqacha", "body": ["Akkaunt, ism, email, reklama va kuzatuv skriptlari yoʻq."] },
+      { "title": "Qoʻl haqida nimani saqlaymiz", "body": ["Raqami, vaqti, davlatingiz, olgan nishonlari va agar yozgan boʻlsangiz, bitta harf. Bular hammaga ochiq va tarixda qoladi.", "Birovning havolasi orqali kelgan boʻlsangiz, oʻsha odam qoʻlining raqami."] },
+      { "title": "Qurilmangiz", "body": ["Brauzeringiz tasodifiy identifikator yaratadi va uni oʻz xotirasida hamda cookie'da saqlaydi. U 20 soatlik kutish, ketma-ket kunlar va siz taklif qilgan odamlar hisobi uchun kerak. Serverda uning faqat tuzlangan xeshi saqlanadi.", "Tanlagan tilingiz ham cookie'da saqlanadi."] },
+      { "title": "IP manzilingiz", "body": ["Uni saqlamaymiz. Botlardan himoya uchun har kuni almashadigan maxfiy kalit bilan olingan xeshni va provayderingiz tarmogʻi raqamini saqlaymiz. Ikkalasi ham 48 soat ichida oʻchiriladi."] },
+      { "title": "Joylashuvingiz", "body": ["Faqat davlat, uni xosting xizmatimiz aniqlaydi. Xaritadagi nuqtalar davlat ichida yoki yaqinida tasodifiy joyga qoʻyiladi."] },
+      { "title": "Boshqa xizmatlar", "body": ["Sayt Cloudflare'da ishlaydi. «Ushlayman» tugmasini bosganingizda Cloudflare Turnstile odam ekaningizni tekshiradi va buning uchun IP manzilingiz hamda brauzer maʼlumotlarini koʻradi. Tashriflarni cookie ishlatmaydigan Cloudflare Web Analytics orqali sanashimiz mumkin."] },
+      { "title": "Identifikatorni qanday oʻchirish mumkin", "body": ["Brauzeringizda shu sayt maʼlumotlarini tozalang. Shundan keyin sizni oldingi qoʻllaringizga hech narsa bogʻlamaydi."] }
+    ]
+  },
+  "ago": { "now": "hozirgina", "minutes": "{n} daqiqa oldin" },
+  "somewhere": "Yerning qaysidir burchagi",
+  "notFound": { "title": "Bu yerda hech kim yoʻq", "body": "Bunday sahifa mavjud emas.", "back": "Zanjirga qaytish" }
+}
