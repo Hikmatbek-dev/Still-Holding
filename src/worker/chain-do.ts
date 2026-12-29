@@ -1,10 +1,13 @@
 import { DurableObject } from "cloudflare:workers";
 import { makeRules } from "../shared/rules";
-import type { HoldResult, PublicHand, PublicState } from "../shared/types";
+import type { HoldResult, LiveMessage, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
 import type { Env } from "./env";
 import { SqliteChainStore } from "./sqlite-store";
 
 const HOUR = 3_600_000;
+/** A Durable Object accepts at most 32 768 sockets; visitors beyond this number poll instead. */
+const MAX_SOCKETS = 30_000;
+const MAX_HANDS_PER_MESSAGE = 50;
 
 export interface HoldInput {
   deviceId: string;
@@ -27,6 +30,9 @@ export class ChainDO extends DurableObject<Env> {
   clock = () => Date.now();
   readonly store: SqliteChainStore;
   private cleanupAt: number;
+  private pendingHands: RecentHand[] = [];
+  private broadcastTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastBroadcast = 0;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -42,6 +48,7 @@ export class ChainDO extends DurableObject<Env> {
       now,
     );
     this.cleanupAt = now + HOUR;
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     ctx.blockConcurrencyWhile(() => this.scheduleAlarm());
   }
 
@@ -53,6 +60,58 @@ export class ChainDO extends DurableObject<Env> {
 
   hand(id: number): PublicHand | null {
     return this.store.hand(id);
+  }
+
+  recent(): RecentHand[] {
+    return this.store.recent(200);
+  }
+
+  async stats(): Promise<Stats> {
+    const stats = this.store.stats(this.clock());
+    await this.afterChange();
+    return stats;
+  }
+
+  /** WebSocket endpoint. Sockets hibernate, so idle visitors cost nothing. */
+  override fetch(request: Request): Response {
+    if (request.headers.get("upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
+    if (this.ctx.getWebSockets().length >= MAX_SOCKETS) return new Response("Full", { status: 503 });
+    const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
+    this.ctx.acceptWebSocket(server);
+    server.send(this.liveMessage([]));
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  override webSocketMessage(): void {
+    // Visitors only listen.
+  }
+
+  private liveMessage(hands: RecentHand[]): string {
+    return JSON.stringify({ state: this.store.state(this.clock()), hands } satisfies LiveMessage);
+  }
+
+  /** Collects changes and sends them at most once a second, less often to very large crowds. */
+  private queueBroadcast(): void {
+    if (this.broadcastTimer !== null) return;
+    const sockets = this.ctx.getWebSockets().length;
+    if (sockets === 0) {
+      this.pendingHands = [];
+      return;
+    }
+    const interval = Math.max(1000, sockets / 10);
+    const delay = Math.max(0, this.lastBroadcast + interval - Date.now());
+    this.broadcastTimer = setTimeout(() => {
+      this.broadcastTimer = null;
+      this.lastBroadcast = Date.now();
+      const message = this.liveMessage(this.pendingHands.splice(0).slice(-MAX_HANDS_PER_MESSAGE));
+      for (const socket of this.ctx.getWebSockets()) {
+        try {
+          socket.send(message);
+        } catch {
+          // The visitor has just left.
+        }
+      }
+    }, delay);
   }
 
   async hold(input: HoldInput): Promise<HoldResult> {
@@ -72,6 +131,10 @@ export class ChainDO extends DurableObject<Env> {
       fromHandId: input.fromHandId,
       start: input.start,
     });
+    if (result.ok) {
+      this.pendingHands.push({ id: result.hand.id, country: result.hand.country });
+      this.queueBroadcast();
+    }
     await this.afterChange();
     return result;
   }
@@ -84,7 +147,7 @@ export class ChainDO extends DurableObject<Env> {
   }
 
   private async afterChange(): Promise<void> {
-    this.store.takeEvents();
+    if (this.store.takeEvents().length > 0) this.queueBroadcast();
     await this.scheduleAlarm();
   }
 

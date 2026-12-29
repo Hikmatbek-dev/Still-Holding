@@ -1,0 +1,22 @@
+import type { Messages } from "./i18n";
+import type { PublicHand, PublicState, RecentHand, Stats } from "./types";
+
+export type Page = "home" | "chains" | "countries" | "about" | "privacy" | "hand" | "notFound";
+
+/** Everything a page needs. The server renders with it and sends it along for the browser to take over. */
+export interface Boot {
+  page: Page;
+  path: string;
+  lang: string;
+  languages: { code: string; name: string }[];
+  messages: Messages;
+  /** Country names by code. */
+  regions: Record<string, string>;
+  domain: string;
+  turnstileSiteKey: string;
+  contactEmail: string;
+  state?: PublicState;
+  recent?: RecentHand[];
+  stats?: Stats;
+  hand?: PublicHand;
+}

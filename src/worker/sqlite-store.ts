@@ -1,5 +1,5 @@
 import { isPastDeadline, isSave, nextAllowedAt, nextStreak, utcDay, type Rules } from "../shared/rules";
-import type { ChainInfo, HoldResult, LastHand, PublicHand, PublicState } from "../shared/types";
+import type { ChainInfo, ChainSummary, CountryStats, HoldResult, LastHand, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
 import { SCHEMA } from "./schema";
 import type { ChainEvent, ChainStore, HoldCommand } from "./store";
 
@@ -283,6 +283,30 @@ export class SqliteChainStore implements ChainStore {
       id: row.id, position: row.position, chain: row.number, country: row.country, initial: row.initial,
       at: row.created_at, isFirst: row.is_first === 1, isSaver: row.is_saver === 1,
     };
+  }
+
+  recent(limit: number): RecentHand[] {
+    return this.all<{ id: number; country: string }>(
+      "SELECT id, country FROM hands WHERE flagged = 0 ORDER BY id DESC LIMIT ?",
+      limit,
+    ).reverse();
+  }
+
+  stats(now: number): Stats {
+    this.settle(now);
+    const chains = this.all<ChainSummary & Record<string, SqlStorageValue>>(
+      `SELECT c.number, c.started_at AS startedAt, c.broken_at AS brokenAt, c.hands_count AS handsCount,
+       c.countries_count AS countriesCount, h.country AS lastCountry
+       FROM chains c LEFT JOIN hands h ON h.id = c.last_hand_id ORDER BY c.id DESC LIMIT 100`,
+    );
+    const countries = this.all<CountryStats & Record<string, SqlStorageValue>>(
+      `SELECT t.country, t.total, t.saves, COALESCE(d.hands, 0) AS today FROM
+       (SELECT country, SUM(hands) AS total, SUM(saves) AS saves FROM chain_countries GROUP BY country) t
+       LEFT JOIN daily_stats d ON d.country = t.country AND d.date = ?
+       WHERE t.total > 0 ORDER BY today DESC, t.total DESC, t.country`,
+      utcDay(now),
+    );
+    return { generatedAt: now, totalHands: countries.reduce((sum, c) => sum + c.total, 0), chains, countries };
   }
 
   cleanup(now: number): boolean {

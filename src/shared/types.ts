@@ -65,3 +65,38 @@ export interface HoldFailure {
 }
 
 export type HoldResult = HoldSuccess | HoldFailure;
+
+/** A dot on the map. */
+export interface RecentHand {
+  id: number;
+  country: string;
+}
+
+export interface ChainSummary {
+  number: number;
+  startedAt: number;
+  brokenAt: number | null;
+  handsCount: number;
+  countriesCount: number;
+  lastCountry: string | null;
+}
+
+export interface CountryStats {
+  country: string;
+  today: number;
+  total: number;
+  saves: number;
+}
+
+export interface Stats {
+  generatedAt: number;
+  totalHands: number;
+  chains: ChainSummary[];
+  countries: CountryStats[];
+}
+
+/** What the server pushes over the WebSocket. */
+export interface LiveMessage {
+  state: PublicState;
+  hands: RecentHand[];
+}

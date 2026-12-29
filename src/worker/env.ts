@@ -2,6 +2,7 @@ import type { ChainDO } from "./chain-do";
 
 export interface Env {
   ASSETS: Fetcher;
+  STATS: KVNamespace;
   CHAIN: DurableObjectNamespace<ChainDO>;
   ENVIRONMENT: "dev" | "staging" | "production";
   /** Public host name, without a scheme. */
@@ -9,6 +10,10 @@ export interface Env {
   LAUNCH_AT: string;
   TURNSTILE_SITE_KEY: string;
   TURNSTILE_SECRET?: string;
+  /** Shown on /about. */
+  CONTACT_EMAIL?: string;
+  /** Cloudflare Web Analytics token; no analytics without it. */
+  ANALYTICS_TOKEN?: string;
   // Optional tuning; defaults are in the code.
   CHAIN_WINDOW_MINUTES?: string;
   COOLDOWN_HOURS?: string;
