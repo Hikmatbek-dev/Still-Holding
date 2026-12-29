@@ -34,7 +34,10 @@ export function App({ boot }: { boot: Boot }) {
   return (
     <>
       <header>
-        <a class="wordmark" href="/" aria-label="Still Holding">Still Holding</a>
+        <a class="wordmark" href="/" aria-label="Still Holding">
+          <svg viewBox="0 0 42 15" aria-hidden="true"><path d="M4 6.5h34v2H4z" /><circle cx="4" cy="7.5" r="4" /><circle cx="21" cy="7.5" r="7" /><circle cx="38" cy="7.5" r="4" /></svg>
+          Still Holding
+        </a>
         <nav>
           {link("/chains", nav.chains)}
           {link("/countries", nav.countries)}

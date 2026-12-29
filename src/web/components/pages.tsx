@@ -138,7 +138,7 @@ export function Badges({ hand, t }: { hand: { isFirst: boolean; isSaver: boolean
 export function NotFoundPage({ t }: PageProps) {
   const text = t.m.notFound;
   return (
-    <div class="hand-page">
+    <div class="hand-page lost">
       <h1>{text.title}</h1>
       <p>{text.body}</p>
       <a class="button" href="/">{text.back}</a>

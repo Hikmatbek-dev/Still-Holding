@@ -4,7 +4,7 @@ import { getMe, postHold, savedHold, saveHold } from "../client";
 import { useLive } from "../live";
 import { getToken, loadTurnstile } from "../turnstile";
 import type { PageProps } from "./App";
-import { Hands } from "./Hands";
+import { Chain } from "./Chain";
 import { Badges } from "./pages";
 import { Remind } from "./Remind";
 import { Share } from "./Share";
@@ -17,7 +17,6 @@ export function Home({ boot, t }: PageProps) {
   const [mine, setMine] = useState<HoldSuccess | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
-  const [clasped, setClasped] = useState(false);
   const initial = useRef<HTMLInputElement>(null);
   const challenge = useRef<HTMLDivElement>(null);
   const outcome = useRef<HTMLDivElement>(null);
@@ -51,7 +50,6 @@ export function Home({ boot, t }: PageProps) {
       if (result.ok) {
         saveHold(result);
         setMine(result);
-        setClasped(true);
         navigator.vibrate?.(40);
       } else {
         setFailure(result);
@@ -78,11 +76,9 @@ export function Home({ boot, t }: PageProps) {
         <section class="status">
           <h1><span class="lead">{m.home.waitingTitle}</span><time class="figure">{t.countdown(state.launchAt - now)}</time></h1>
           <p>{m.home.waitingNote}</p>
-          <Remind boot={boot} t={t} kind="launch" />
         </section>
       )}
 
-      {status === "waiting" && intro}
 
       {chain && status !== "broken" && (
         <section class="status">
@@ -106,20 +102,23 @@ export function Home({ boot, t }: PageProps) {
         </section>
       )}
 
+      <Chain status={status} share={status === "paused" ? 1 : Math.min(1, left / (state.dangerMs * 6))} lastHand={state.lastHand?.id} />
+
       {status === "active" && (
         <section class="deadline">
-          <p class="deadline-row"><span>{m.home.deadline}</span><time>{t.countdown(left)}</time></p>
-          <div class="rope" aria-hidden="true"><i style={{ transform: `scaleX(${Math.min(1, left / (state.dangerMs * 6))})` }} /></div>
+          <p>{m.home.deadline}</p>
+          <time>{t.countdown(left)}</time>
           <p class="deadline-note" role="status">{danger ? m.home.danger : m.home.calm}</p>
         </section>
       )}
+      {status === "waiting" && <Remind boot={boot} t={t} kind="launch" />}
+      {status === "waiting" && intro}
       {status === "paused" && (
         <section class="deadline" role="status"><p><strong>{m.home.paused}</strong></p><p>{m.home.pausedNote}</p></section>
       )}
 
       {status !== "waiting" && (
         <section class="act">
-          <Hands clasped={clasped} />
           <button
             type="button"
             class="button hold"

@@ -36,7 +36,7 @@ geoPath(equirectangular, {
   },
 })(feature(topo, topo.objects.land));
 d = d.replace(/M\d+ \d+lz/g, "");
-writeFileSync("src/web/world.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${height}"><path fill="#22302b" d="${d}"/></svg>\n`);
+writeFileSync("src/web/world.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${height}"><path fill="#2b2b2b" d="${d}"/></svg>\n`);
 
 const geo = {};
 for (const c of [...countries].sort((a, b) => a.cca2.localeCompare(b.cca2))) {

@@ -1,6 +1,5 @@
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm";
-import { MY_HAND, THEIR_HAND } from "../shared/hands";
 import type { PublicHand, PublicState } from "../shared/types";
 import { edgeCache, getHand, getState } from "./api";
 import type { Env } from "./env";
@@ -21,29 +20,29 @@ export function roughDuration(ms: number): string {
 interface Card {
   title: string;
   lines: string[];
-  clasped: boolean;
+  whole: boolean;
 }
 
 export const handCard = (hand: PublicHand): Card => ({
   title: `I'm hand #${number.format(hand.position)}.`,
   lines: [`Humanity has been holding for ${roughDuration(hand.at - hand.chainStartedAt)}.`, "Don't let go."],
-  clasped: true,
+  whole: true,
 });
 
 export function liveCard({ chain, status, serverNow }: PublicState): Card {
-  if (!chain) return { title: "Still Holding", lines: ["The first chain of 2027 is about to start.", "Be one of the first hands."], clasped: false };
+  if (!chain) return { title: "Still Holding", lines: ["The first chain of 2027 is about to start.", "Be one of the first hands."], whole: false };
   const hands = `${number.format(chain.handsCount)} hand${chain.handsCount === 1 ? "" : "s"}`;
   if (status === "broken") {
     return {
       title: `Chain #${chain.number} broke.`,
       lines: [`It held for ${roughDuration(chain.brokenAt! - chain.startedAt)} and ${hands}.`, "Start the next one."],
-      clasped: false,
+      whole: false,
     };
   }
   return {
     title: `Still holding: ${roughDuration(serverNow - chain.startedAt)}`,
     lines: [`${hands} from ${number.format(chain.countriesCount)} ${chain.countriesCount === 1 ? "country" : "countries"}.`, "Don't let go."],
-    clasped: true,
+    whole: true,
   };
 }
 
@@ -56,21 +55,27 @@ export function cardSvg(card: Card, domain: string, story: boolean): string {
   const titleSize = Math.min(story ? 132 : 112, (w - 2 * margin) / (card.title.length * 0.6));
   const lineSize = story ? 44 : 42;
   const top = story ? 640 : 170;
-  const gap = card.clasped ? 6 : -32;
-  const scale = w / 320;
-  const handsY = story ? 1130 : 335;
+  const y = story ? 1240 : 430;
+  const step = w / 8;
+  // An unbroken line of hands, this one the brightest; or two ends and an empty place between them.
+  const dot = (x: number, r: number, light: number) =>
+    `<circle cx="${x}" cy="${y}" r="${r * 5}" fill="url(#glow)" opacity="${light}"/><circle cx="${x}" cy="${y}" r="${r}" fill="#ffb547"/><circle cx="${x}" cy="${y}" r="${r * 0.45}" fill="#fff1d9"/>`;
+  const line = (from: number, to: number) => `<path d="M${from} ${y}H${to}" stroke="#ffb547" stroke-width="6"/>`;
+  const middle = w / 2;
+  const chain = [
+    ...(card.whole ? [line(0, w)] : [line(0, middle - step), line(middle + step, w)]),
+    ...[0, 1, 2, 3, 5, 6, 7, 8].map((i) => dot(i * step, 13, 0.6)),
+    card.whole ? dot(middle, 30, 1) : `<circle cx="${middle}" cy="${y}" r="22" fill="none" stroke="#a8a8a8" stroke-width="5"/>`,
+  ].join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-<rect width="${w}" height="${h}" fill="#0f1613"/>
+<rect width="${w}" height="${h}" fill="#000"/>
+<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffb547" stop-opacity="0.7"/><stop offset="0.4" stop-color="#ffb547" stop-opacity="0.2"/><stop offset="1" stop-color="#ffb547" stop-opacity="0"/></radialGradient></defs>
 <g font-family="Inter">
-<text x="${margin}" y="${top}" font-size="${titleSize}" font-weight="700" letter-spacing="-3" fill="#e8efe9">${escapeXml(card.title)}</text>
-${card.lines.map((line, i) => `<text x="${margin}" y="${top + 86 + i * lineSize * 1.45}" font-size="${lineSize}" fill="${i === 0 ? "#a3b3aa" : "#f2b84b"}">${escapeXml(line)}</text>`).join("\n")}
-<text x="${w - margin}" y="${story ? 1720 : 580}" text-anchor="end" font-size="${story ? 48 : 34}" font-weight="700" fill="#e8efe9">${escapeXml(domain)}</text>
+<text x="${margin}" y="${top}" font-size="${titleSize}" font-weight="700" letter-spacing="-4" fill="#fff">${escapeXml(card.title)}</text>
+${card.lines.map((line, i) => `<text x="${margin}" y="${top + 86 + i * lineSize * 1.45}" font-size="${lineSize}" fill="${i === 0 ? "#a8a8a8" : "#ffb547"}">${escapeXml(line)}</text>`).join("\n")}
+<text x="${w - margin}" y="${story ? 1720 : 580}" text-anchor="end" font-size="${story ? 48 : 34}" font-weight="700" fill="#fff">${escapeXml(domain)}</text>
 </g>
-<g transform="translate(0 ${handsY}) scale(${scale * (story ? 1 : 0.62)})" stroke="#0f1613" stroke-width="3" stroke-linejoin="round">
-<path transform="translate(${gap} 0)" d="${THEIR_HAND}" fill="#a3b3aa"/>
-<path transform="translate(${-gap} 0)" d="${MY_HAND}" fill="#f2b84b"/>
-${story ? "" : '<rect x="370" y="33.5" width="200" height="29" fill="#f2b84b" stroke="none"/>'}
-</g>
+${chain}
 </svg>`;
 }
 
