@@ -1,7 +1,7 @@
 import type { Messages } from "./i18n";
 import type { PublicHand, PublicState, RecentHand, Stats } from "./types";
 
-export type Page = "home" | "chains" | "countries" | "about" | "privacy" | "hand" | "notFound";
+export type Page = "home" | "chains" | "countries" | "about" | "privacy" | "hand" | "embed" | "notFound";
 
 /** Everything a page needs. The server renders with it and sends it along for the browser to take over. */
 export interface Boot {
@@ -14,6 +14,7 @@ export interface Boot {
   regions: Record<string, string>;
   domain: string;
   turnstileSiteKey: string;
+  vapidPublicKey: string;
   contactEmail: string;
   state?: PublicState;
   recent?: RecentHand[];

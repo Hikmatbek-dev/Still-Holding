@@ -61,7 +61,7 @@ it("pushes new hands over the WebSocket, at most one message a second", async ()
   const res = await SELF.fetch(url("/ws"), { headers: { upgrade: "websocket" } });
   const socket = res.webSocket!;
   const messages: LiveMessage[] = [];
-  socket.addEventListener("message", (event) => messages.push(JSON.parse(event.data as string)));
+  socket.addEventListener("message", (event) => void messages.push(JSON.parse(event.data as string)));
   socket.accept();
   const hold = (n: number) =>
     post("/api/hold", { turnstileToken: "dev", deviceId: newDevice() }, { "x-dev-ip": `192.0.2.${100 + n}`, "x-dev-country": "JP" });
@@ -73,4 +73,26 @@ it("pushes new hands over the WebSocket, at most one message a second", async ()
   expect(messages.length).toBe(3); // on connect, after the first hand, after the burst
   expect(messages.at(-1)!.hands).toHaveLength(4);
   expect((await SELF.fetch(url("/ws"), { headers: { upgrade: "websocket", origin: "https://evil.example" } })).status).toBe(403);
+});
+
+it("shows a shared hand's own picture in link previews", async () => {
+  await launch();
+  const res = await post("/api/hold", { turnstileToken: "dev", deviceId: newDevice() }, { "x-dev-ip": "192.0.2.50" });
+  const { hand } = await res.json<{ hand: { id: number } }>();
+  for (const path of [`/h/${hand.id}`, `/?from=${hand.id}`]) {
+    expect(await (await SELF.fetch(url(path))).text()).toContain(`/og/h/${hand.id}.png`);
+  }
+  expect((await SELF.fetch(url(`/og/h/${hand.id}.png`))).headers.get("content-type")).toBe("image/png");
+  expect((await SELF.fetch(url("/og/h/999999.png"))).status).toBe(404);
+});
+
+it("lets other sites frame only the widget", async () => {
+  await launch();
+  expect((await SELF.fetch(url("/embed"))).headers.get("content-security-policy")).toContain("frame-ancestors *");
+  expect((await SELF.fetch(url("/"))).headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+});
+
+it("refuses push subscriptions that point somewhere else", async () => {
+  const body = { deviceId: newDevice(), kind: "danger", endpoint: "https://internal.example/x", keys: { p256dh: "x", auth: "y" } };
+  expect((await post("/api/push/subscribe", body)).status).toBe(400);
 });

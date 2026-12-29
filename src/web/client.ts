@@ -1,4 +1,4 @@
-import type { HoldResult, HoldSuccess, PublicState, RecentHand } from "../shared/types";
+import type { DeviceInfo, HoldResult, HoldSuccess, PublicState, RecentHand } from "../shared/types";
 
 /** A random id, the only thing that tells one device from another. */
 export function deviceId(): string {
@@ -27,6 +27,8 @@ export const post = (path: string, body: Record<string, unknown>) =>
   });
 
 export const postHold = async (body: Record<string, unknown>): Promise<HoldResult> => (await post("/api/hold", body)).json();
+
+export const getMe = async (): Promise<DeviceInfo> => (await post("/api/me", {})).json();
 
 /** This device's last hand, so that a returning visitor sees it again. */
 export function savedHold(): HoldSuccess | null {

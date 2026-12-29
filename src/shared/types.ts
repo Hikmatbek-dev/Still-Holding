@@ -33,6 +33,7 @@ export interface PublicHand {
   id: number;
   position: number;
   chain: number;
+  chainStartedAt: number;
   country: string;
   initial: string | null;
   at: number;
@@ -93,6 +94,13 @@ export interface Stats {
   totalHands: number;
   chains: ChainSummary[];
   countries: CountryStats[];
+}
+
+/** What only this device may know about itself. */
+export interface DeviceInfo {
+  streak: number;
+  invited: number;
+  nextAllowedAt: number | null;
 }
 
 /** What the server pushes over the WebSocket. */

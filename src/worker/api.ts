@@ -1,7 +1,9 @@
 import { parseInitial } from "../shared/rules";
-import type { HoldErrorCode, HoldResult, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
+import type { DeviceInfo, HoldErrorCode, HoldResult, PublicHand, PublicState, RecentHand, Stats } from "../shared/types";
 import type { Env } from "./env";
 import { clientOf, isOwnOrigin, parseDeviceId, parseHandId, readJson } from "./request";
+import { isPushEndpoint, parseKeys } from "./webpush";
+import { hasLanguage } from "./push-text";
 import { verifyTurnstile } from "./turnstile";
 
 const ERROR_STATUS: Record<HoldErrorCode, number> = {
@@ -23,7 +25,7 @@ export function json(data: unknown, status = 200, cacheControl = "no-store"): Re
 const fail = (error: HoldErrorCode) => json({ ok: false, error }, ERROR_STATUS[error]);
 
 // The DOM types, needed by the UI, hide the Workers-only default cache.
-const edgeCache = () => (caches as unknown as { default: Cache }).default;
+export const edgeCache = () => (caches as unknown as { default: Cache }).default;
 
 const memo = new Map<string, { at: number; data: unknown }>();
 
@@ -81,6 +83,30 @@ async function hold(request: Request, env: Env): Promise<Response> {
   return json(result, result.ok ? 200 : ERROR_STATUS[result.error]);
 }
 
+async function subscribe(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  const deviceId = parseDeviceId(body?.deviceId);
+  const keys = parseKeys(body?.keys);
+  const kind = body?.kind;
+  if (!body || !deviceId || !keys || !isPushEndpoint(body.endpoint) || (kind !== "launch" && kind !== "danger")) return fail("bad_request");
+  const lang = typeof body.lang === "string" && hasLanguage(body.lang) ? body.lang : "en";
+  await chainOf(env).subscribe({ deviceId, endpoint: body.endpoint, keys, lang, kind });
+  return json({ ok: true });
+}
+
+async function unsubscribe(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  if (!isPushEndpoint(body?.endpoint)) return fail("bad_request");
+  await chainOf(env).unsubscribe(body!.endpoint as string);
+  return json({ ok: true });
+}
+
+/** POST, so that the device id never ends up in a URL or a log. */
+async function me(request: Request, env: Env): Promise<Response> {
+  const deviceId = parseDeviceId((await readJson(request))?.deviceId);
+  return deviceId ? json((await chainOf(env).device(deviceId)) as DeviceInfo) : fail("bad_request");
+}
+
 export async function handleApi(request: Request, env: Env, ctx: ExecutionContext, path: string): Promise<Response> {
   if (request.method === "GET") {
     if (path === "/api/health") return json({ ok: true, environment: env.ENVIRONMENT });
@@ -99,6 +125,9 @@ export async function handleApi(request: Request, env: Env, ctx: ExecutionContex
   if (request.method === "POST") {
     if (!isOwnOrigin(request, env)) return json({ error: "forbidden" }, 403);
     if (path === "/api/hold") return hold(request, env);
+    if (path === "/api/me") return me(request, env);
+    if (path === "/api/push/subscribe") return subscribe(request, env);
+    if (path === "/api/push/unsubscribe") return unsubscribe(request, env);
   }
   return json({ error: "not_found" }, 404);
 }
