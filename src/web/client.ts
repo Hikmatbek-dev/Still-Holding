@@ -1,5 +1,13 @@
 import type { DeviceInfo, HoldResult, HoldSuccess, PublicState, RecentHand } from "../shared/types";
 
+/**
+ * With Vercel in front, the browser talks to the Worker directly: sockets work,
+ * and the Worker sees the visitor's address and country, not Vercel's.
+ */
+let apiOrigin = "";
+export const setApiOrigin = (origin: string) => void (apiOrigin = origin);
+export const getApiOrigin = () => apiOrigin;
+
 /** A random id, the only thing that tells one device from another. */
 export function deviceId(): string {
   let id = localStorage.getItem("sh_id") ?? document.cookie.match(/(?:^|; )sh_id=([^;]+)/)?.[1];
@@ -11,7 +19,7 @@ export function deviceId(): string {
 }
 
 async function get<T>(path: string): Promise<T> {
-  const res = await fetch(path);
+  const res = await fetch(apiOrigin + path);
   if (!res.ok) throw new Error(String(res.status));
   return res.json();
 }
@@ -20,7 +28,7 @@ export const getState = () => get<PublicState>("/api/state");
 export const getRecent = () => get<RecentHand[]>("/api/recent");
 
 export const post = (path: string, body: Record<string, unknown>) =>
-  fetch(path, {
+  fetch(apiOrigin + path, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ deviceId: deviceId(), ...body }),

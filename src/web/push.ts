@@ -1,4 +1,4 @@
-import { post } from "./client";
+import { getApiOrigin, post } from "./client";
 
 export type ReminderKind = "launch" | "danger";
 
@@ -13,7 +13,7 @@ export async function currentReminder(kind: ReminderKind): Promise<boolean> {
 /** Returns false when the visitor said no to notifications. */
 export async function turnOn(kind: ReminderKind, vapidPublicKey: string, lang: string): Promise<boolean> {
   if ((await Notification.requestPermission()) !== "granted") return false;
-  await navigator.serviceWorker.register("/sw.js");
+  await navigator.serviceWorker.register(`/sw.js?api=${encodeURIComponent(getApiOrigin())}`);
   const registration = await navigator.serviceWorker.ready;
   const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidPublicKey });
   const { endpoint, keys } = subscription.toJSON();

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { appendHands } from "../shared/i18n";
 import type { LiveMessage, PublicState, RecentHand } from "../shared/types";
-import { getRecent, getState } from "./client";
+import { getApiOrigin, getRecent, getState } from "./client";
 
 const POLL_MS = 10_000;
 
@@ -37,7 +37,7 @@ export function useLive(initial: PublicState, initialHands: RecentHand[], useSoc
     let closed = false;
 
     const connect = () => {
-      socket = new WebSocket(`${location.origin.replace("http", "ws")}/ws`);
+      socket = new WebSocket(`${(getApiOrigin() || location.origin).replace("http", "ws")}/ws`);
       socket.onopen = () => {
         attempts = 0;
         setOnline(true);

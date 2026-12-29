@@ -1,5 +1,5 @@
 import { env, runInDurableObject, SELF } from "cloudflare:test";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { ChainDO } from "../src/worker/chain-do";
 import type { LiveMessage } from "../src/shared/types";
 import { LAUNCH, newDevice } from "./helpers";
@@ -95,4 +95,23 @@ it("lets other sites frame only the widget", async () => {
 it("refuses push subscriptions that point somewhere else", async () => {
   const body = { deviceId: newDevice(), kind: "danger", endpoint: "https://internal.example/x", keys: { p256dh: "x", auth: "y" } };
   expect((await post("/api/push/subscribe", body)).status).toBe(400);
+});
+
+describe("pages on another host", () => {
+  const url = "https://api.example/api/hold";
+  it("answers the browser's preflight for our own site only", async () => {
+    const res = await SELF.fetch(url, { method: "OPTIONS", headers: { origin: "https://evil.example" } });
+    expect(res.status).toBe(204);
+    expect(res.headers.get("access-control-allow-origin")).toBe(`https://${env.DOMAIN}`);
+    expect(res.headers.get("access-control-allow-headers")).toBe("content-type");
+  });
+  it("lets the page read a refusal", async () => {
+    const res = await SELF.fetch(url, { method: "POST", headers: { origin: `https://${env.DOMAIN}` }, body: "{}" });
+    expect(res.status).toBe(400);
+    expect(res.headers.get("access-control-allow-origin")).toBe(`https://${env.DOMAIN}`);
+  });
+  it("keeps the admin API closed to browsers", async () => {
+    const res = await SELF.fetch("https://api.example/api/admin/stats");
+    expect(res.headers.has("access-control-allow-origin")).toBe(false);
+  });
 });

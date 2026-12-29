@@ -11,7 +11,8 @@ self.addEventListener("push", (event) => {
 async function stopReminders() {
   const subscription = await self.registration.pushManager.getSubscription();
   if (!subscription) return;
-  await fetch("/api/push/unsubscribe", {
+  const api = new URL(self.location.href).searchParams.get("api") ?? "";
+  await fetch(`${api}/api/push/unsubscribe`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ endpoint: subscription.endpoint }),

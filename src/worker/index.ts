@@ -7,11 +7,11 @@ import { clientOf, isOwnOrigin } from "./request";
 
 export { ChainDO } from "./chain-do";
 
-const CSP = [
+const csp = (api: string) => [
   "default-src 'self'",
   "script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com",
   "frame-src https://challenges.cloudflare.com",
-  "connect-src 'self' https://cloudflareinsights.com",
+  `connect-src 'self' https://cloudflareinsights.com ${api && `${api} ${api.replace("http", "ws")}`}`.trim(),
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "base-uri 'none'",
@@ -29,9 +29,14 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   }
   if (pathname.startsWith("/api/admin/")) return handleAdmin(request, env, pathname);
   if (pathname.startsWith("/api/")) {
-    const response = await handleApi(request, env, ctx, pathname);
-    response.headers.set("access-control-allow-origin", `https://${env.DOMAIN}`);
-    return response;
+    // Browsers ask first when the pages live on another host than the API.
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: { "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" },
+      });
+    }
+    return handleApi(request, env, ctx, pathname);
   }
   if (pathname === "/ws") return isOwnOrigin(request, env) ? chainOf(env).fetch(request) : new Response("Forbidden", { status: 403 });
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
@@ -39,7 +44,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (pathname === "/robots.txt") return robots(env);
   if (pathname.startsWith("/og/")) return handleOg(env, ctx, pathname);
   const page = await renderPage(request, env, ctx, url);
-  page.headers.set("content-security-policy", `${CSP}; frame-ancestors ${pathname === "/embed" ? "*" : "'none'"}`);
+  page.headers.set("content-security-policy", `${csp(env.API_ORIGIN ?? "")}; frame-ancestors ${pathname === "/embed" ? "*" : "'none'"}`);
   return page;
 }
 
@@ -47,6 +52,11 @@ export default {
   async fetch(request, env, ctx): Promise<Response> {
     const response = await route(request, env, ctx);
     if (response.status === 101) return response;
+    const { pathname } = new URL(request.url);
+    // Errors too: without this header the page could not read why a hand was refused.
+    if (pathname.startsWith("/api/") && !pathname.startsWith("/api/admin/")) {
+      response.headers.set("access-control-allow-origin", `https://${env.DOMAIN}`);
+    }
     response.headers.set("x-content-type-options", "nosniff");
     response.headers.set("referrer-policy", "strict-origin-when-cross-origin");
     return response;

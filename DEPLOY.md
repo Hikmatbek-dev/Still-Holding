@@ -11,22 +11,20 @@ Busiz bo'lmaydi: bepul rejada kuniga 100 000 ta SQLite yozuvi bor, bitta halqa
 esa taxminan 10 ta yozuv. Ya'ni taxminan 10 000 qo'ldan keyin zanjir ertasigacha
 ishlamay qoladi.
 
-## 2. Domen
+## 2. Manzillar: Vercel va Cloudflare
 
-1. Domenni Cloudflare'ga qo'shing (**Add a domain**) va nameserver'larni almashtiring. Bu bir necha soat olishi mumkin, birinchi shuni qiling.
-2. `wrangler.toml` da `[env.production.vars]` ichidagi `DOMAIN` ni yozing (sxemasiz, masalan `stillholding.world`).
-3. O'sha faylda `[env.production]` ostiga, `name` dan keyin qo'shing:
+Sahifalarni `still.cdctf.uz` da Vercel ko'rsatadi. Zanjirning o'zi (taymer, baza,
+jonli ulanish) Cloudflare Worker'da ishlaydi va brauzer unga to'g'ridan-to'g'ri
+ulanadi. `cdctf.uz` nameserver'lariga tegilmaydi, faqat bitta DNS yozuvi qo'shiladi.
 
-   ```toml
-   routes = [{ pattern = "stillholding.world", custom_domain = true }]
-   workers_dev = false
-   ```
+1. Cloudflare: **Workers & Pages** sahifasida `workers.dev` subdomeningizni ko'ring (masalan `ali.workers.dev`).
+2. `YOUR-SUBDOMAIN` ni ikki joyda shu nomga almashtiring: `wrangler.toml` (`API_ORIGIN`) va `vercel/vercel.json`. Ular farq qilsa, production deploy to'xtaydi.
 
-Staging uchun ham xuddi shunday (masalan `staging.stillholding.world`).
+Vercel qadamlari 7-bo'limda: avval Worker, keyin Vercel.
 
 ## 3. Turnstile
 
-1. Cloudflare: **Turnstile → Add widget**, turi **Managed**, hostname: domeningiz.
+1. Cloudflare: **Turnstile → Add widget**, turi **Managed**, hostname: `still.cdctf.uz`.
 2. *Site key* ni `wrangler.toml` dagi `TURNSTILE_SITE_KEY` ga yozing (u maxfiy emas).
 3. *Secret key*:
 
@@ -95,6 +93,19 @@ npm run deploy:staging
 npm run deploy:production
 ```
 
+Keyin Vercel (sahifalar):
+
+```bash
+cd vercel
+```
+
+```bash
+npx vercel deploy --prod
+```
+
+Vercel'da loyiha **Settings → Domains** ga `still.cdctf.uz` ni qo'shing. Vercel
+ko'rsatgan CNAME yozuvini `cdctf.uz` DNS'i turgan joyda yarating.
+
 KV bazasi birinchi deploy'da avtomatik yaratiladi. `DOMAIN` yoki Turnstile kaliti
 yozilmagan bo'lsa, production deploy to'xtaydi.
 
@@ -122,7 +133,7 @@ npx wrangler secret put LOAD_TEST_KEY --env staging
 ```
 
 ```bash
-k6 run -e BASE=https://staging.stillholding.world -e LOAD_TEST_KEY=... load/load.js
+k6 run -e BASE=https://still-holding-staging.YOUR-SUBDOMAIN.workers.dev -e LOAD_TEST_KEY=... load/load.js
 ```
 
 ```bash
@@ -132,7 +143,7 @@ npx wrangler secret delete LOAD_TEST_KEY --env staging
 ## Admin buyruqlari
 
 ```bash
-export SITE=https://stillholding.world TOKEN=...
+export SITE=https://still-holding.YOUR-SUBDOMAIN.workers.dev TOKEN=...
 ```
 
 Holat va shubhali tarmoqlar:

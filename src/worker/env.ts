@@ -7,6 +7,8 @@ export interface Env {
   ENVIRONMENT: "dev" | "staging" | "production";
   /** Public host name, without a scheme. */
   DOMAIN: string;
+  /** This Worker's own address, with a scheme, when another host (Vercel) serves the pages at DOMAIN. */
+  API_ORIGIN?: string;
   LAUNCH_AT: string;
   TURNSTILE_SITE_KEY: string;
   TURNSTILE_SECRET?: string;

@@ -6,3 +6,4 @@ dist/
 !.dev.vars.example
 *.gen.ts
 coverage/
+.vercel/

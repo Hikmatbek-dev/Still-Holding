@@ -45,6 +45,7 @@ class_name = "ChainDO"
 name = "still-holding-staging"
 [env.staging.vars]
 ENVIRONMENT = "staging"
+# Staging has no domain of its own: open its workers.dev address.
 DOMAIN = "staging.example.com"
 LAUNCH_AT = "2026-12-01T00:00:00Z"
 # Cloudflare's public test key: always passes.
@@ -66,9 +67,12 @@ class_name = "ChainDO"
 
 [env.production]
 name = "still-holding"
+workers_dev = true
 [env.production.vars]
 ENVIRONMENT = "production"
-DOMAIN = "example.com"
+DOMAIN = "still.cdctf.uz"
+# Vercel serves the pages at DOMAIN; browsers reach the chain here. The same address stands in vercel/vercel.json.
+API_ORIGIN = "https://still-holding.YOUR-SUBDOMAIN.workers.dev"
 LAUNCH_AT = "2026-12-31T10:00:00Z"
 TURNSTILE_SITE_KEY = ""
 CONTACT_EMAIL = ""

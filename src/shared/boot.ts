@@ -13,6 +13,8 @@ export interface Boot {
   /** Country names by code. */
   regions: Record<string, string>;
   domain: string;
+  /** Where the browser reaches the chain; empty when it is the site itself. */
+  apiOrigin: string;
   turnstileSiteKey: string;
   vapidPublicKey: string;
   contactEmail: string;
