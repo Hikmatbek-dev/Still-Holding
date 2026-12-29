@@ -115,3 +115,20 @@ describe("pages on another host", () => {
     expect(res.headers.has("access-control-allow-origin")).toBe(false);
   });
 });
+
+describe("what search engines read", () => {
+  const page = async (path: string) => (await SELF.fetch(url(path))).text();
+  const data = (html: string) =>
+    [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]!) as Record<string, unknown>);
+  it("explains the idea on the first page and answers questions on /about", async () => {
+    expect(await page("/?lang=en")).toContain("one live chain for all of humanity");
+    const about = await page("/about?lang=en");
+    const [faq] = data(about);
+    expect(faq!["@type"]).toBe("FAQPage");
+    for (const { name } of faq!.mainEntity as { name: string }[]) expect(about).toContain(`<h3>${name}</h3>`);
+  });
+  it("describes every page differently", async () => {
+    const texts = await Promise.all(["/", "/about", "/chains", "/countries", "/privacy"].map(async (p) => (await page(p)).match(/name="description" content="([^"]*)"/)![1]));
+    expect(new Set(texts).size).toBe(texts.length);
+  });
+});

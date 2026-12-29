@@ -64,6 +64,14 @@ export function Home({ boot, t }: PageProps) {
     outcome.current?.focus();
   };
 
+  // Most people arrive knowing nothing. While they wait the explanation comes first, later the button does.
+  const intro = (
+    <section class="intro">
+      {m.home.intro.map((text) => <p key={text}>{text}</p>)}
+      <p><a href="/about">{m.home.more}</a></p>
+    </section>
+  );
+
   return (
     <div class={danger ? "home danger" : "home"}>
       {status === "waiting" && (
@@ -73,6 +81,8 @@ export function Home({ boot, t }: PageProps) {
           <Remind boot={boot} t={t} kind="launch" />
         </section>
       )}
+
+      {status === "waiting" && intro}
 
       {chain && status !== "broken" && (
         <section class="status">
@@ -158,6 +168,7 @@ export function Home({ boot, t }: PageProps) {
         {state.record && <p class="note">{t.fill(m.home.record, { number: state.record.number, duration: t.duration(state.record.durationMs) })}</p>}
         {!online && <p class="note" role="status">{m.home.offline}</p>}
       </section>
+      {status !== "waiting" && intro}
     </div>
   );
 }

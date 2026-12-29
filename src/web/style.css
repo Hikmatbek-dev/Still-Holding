@@ -85,6 +85,9 @@ article section { display: grid; gap: 0.6rem; }
 .highlight { margin: 1.5rem 0; padding: 1.25rem; background: var(--raised); border-radius: 1rem; }
 .highlight h2 { font-weight: 400; color: var(--quiet); }
 .highlight .figure { font-size: clamp(2rem, 9vw, 3.5rem); color: var(--accent); }
+.intro { max-width: 34rem; display: grid; gap: 0.6rem; color: var(--quiet); }
+.questions { gap: 1.25rem; }
+.questions h3 { font-size: 1.0625rem; margin-bottom: 0.25rem; }
 .table { overflow-x: auto; margin: 1.25rem 0; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid var(--line); white-space: nowrap; font-weight: 400; }

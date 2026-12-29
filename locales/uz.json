@@ -8,10 +8,16 @@
     "description": "Butun dunyo uchun bitta jonli zanjir. Kuniga bir marta «Ushlayman» tugmasini bosing va keyingi halqa boʻling. 60 daqiqa hech kim qoʻshilmasa, zanjir uziladi.",
     "chains": "Barcha zanjirlar",
     "countries": "Davlatlar",
-    "about": "Loyiha haqida",
+    "about": "Still Holding nima?",
     "privacy": "Maxfiylik",
     "hand": "#{position}-qoʻl, #{chain}-zanjir",
-    "notFound": "Sahifa topilmadi"
+    "notFound": "Sahifa topilmadi",
+    "descriptions": {
+      "chains": "Still Holding saytida insoniyat ushlagan barcha zanjirlar: qachon boshlangan, qancha turgan, nechta qoʻl va davlat qoʻshilgan, oxirgi qoʻl qayerdan boʻlgan.",
+      "countries": "Still Holding zanjirini qaysi davlatlar ushlab turibdi: bugungi qoʻllar, jami qoʻllar va davlat zanjirni oxirgi daqiqalarda necha marta qutqargani.",
+      "about": "Still Holding qanday ishlaydi: butun dunyoga bitta zanjir, kuniga bitta bosish, uzilishgacha 60 daqiqa. Qoidalar, boshlanish vaqti va koʻp beriladigan savollar.",
+      "privacy": "Still Holding nimani saqlaydi va nimani hech qachon saqlamaydi: akkaunt, ism va ochiq IP manzil yoʻq. Xaritada faqat davlatlar koʻrinadi."
+    }
   },
   "nav": {
     "home": "Zanjir",
@@ -46,7 +52,12 @@
     "pausedNote": "Texnik nosozlik sababli soatni toʻxtatdik. Qolgan vaqt muzlatilgan va oʻsha soniyadan davom etadi.",
     "record": "Eng uzun zanjir: #{number}, {duration}",
     "recordNow": "Bu hozirgacha eng uzun zanjir.",
-    "offline": "Qayta ulanmoqda…"
+    "offline": "Qayta ulanmoqda…",
+    "intro": [
+      "Still Holding — butun insoniyat uchun bitta jonli zanjir. Kuniga bir marta «Ushlayman» tugmasini bosib, oldingi odamning qoʻlini ushlaysiz.",
+      "Har bir yangi qoʻl zanjirga yana 60 daqiqa beradi. Shu vaqt ichida hech kim qoʻshilmasa, u hamma uchun uziladi."
+    ],
+    "more": "Qoidalar va savollar"
   },
   "hold": {
     "button": "Ushlayman",
@@ -127,7 +138,36 @@
     ],
     "contact": "Aloqa: {email}",
     "embed": "Jonli hisoblagichni saytingizga qoʻying",
-    "embedNote": "Bu qatorni sahifangizga joylang:"
+    "embedNote": "Bu qatorni sahifangizga joylang:",
+    "questions": {
+      "title": "Savollar",
+      "items": [
+        {
+          "q": "Still Holding nima?",
+          "a": "Still Holding — butun dunyo uchun bitta jonli zanjir boʻlgan sayt. Odamlar kuniga bir marta tugmani bosib unga qoʻshiladi. 60 daqiqa davomida yangi odam kelmasa, zanjir uziladi."
+        },
+        {
+          "q": "Birinchi zanjir qachon boshlanadi?",
+          "a": "2026-yil 31-dekabr, 10:00 UTC, Toshkent vaqti bilan 15:00 da. Shu lahzada 2027-yilga Yer yuzida birinchi boʻlib kiradigan Kiritimati orolida yarim tun boʻladi."
+        },
+        {
+          "q": "Zanjir uzilsa nima boʻladi?",
+          "a": "U hamma uchun tugaydi va qancha turgani hamda qoʻllar soni bilan tarixda qoladi. Tugmani keyingi bosgan odam yangi zanjirni noldan boshlaydi."
+        },
+        {
+          "q": "Qanchalik tez-tez qoʻshilish mumkin?",
+          "a": "Har 20 soatda bir marta, shunda har kuni taxminan bir vaqtda qaytasiz."
+        },
+        {
+          "q": "Bepulmi? Roʻyxatdan oʻtish kerakmi?",
+          "a": "Bepul. Roʻyxatdan oʻtish ham, ilova oʻrnatish ham shart emas. Saytni ochib, tugmani bosasiz."
+        },
+        {
+          "q": "Boshqalar men haqimda nimani koʻradi?",
+          "a": "Davlatingizni va, xohlasangiz, ismingizning bitta harfini. Xaritada aniq joy hech qachon koʻrsatilmaydi."
+        }
+      ]
+    }
   },
   "privacy": {
     "title": "Maxfiylik",

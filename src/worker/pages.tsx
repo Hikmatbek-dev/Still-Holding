@@ -42,10 +42,36 @@ function titleOf(boot: Boot, t: I18n): string {
   return `${meta[boot.page]} · Still Holding`;
 }
 
+/** JSON that cannot close the script element around it. */
+const toScript = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c");
+
+/** Facts for search engines. Only what the page itself says too. */
+function structuredData(boot: Boot, t: I18n, url: string, image: string): object[] {
+  const { meta, about } = t.m;
+  if (boot.page === "about") {
+    return [{
+      "@type": "FAQPage", url, inLanguage: boot.lang,
+      mainEntity: about.questions.items.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+    }];
+  }
+  if (boot.page !== "home") return [];
+  const site = { "@type": "WebSite", name: "Still Holding", url, description: meta.description, inLanguage: boot.languages.map(({ code }) => code) };
+  if (boot.state?.status !== "waiting") return [site];
+  return [site, {
+    "@type": "Event", name: meta.title, description: meta.description, image, url,
+    startDate: new Date(boot.state.launchAt).toISOString(),
+    eventStatus: "https://schema.org/EventScheduled",
+    eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
+    location: { "@type": "VirtualLocation", url },
+    isAccessibleForFree: true,
+  }];
+}
+
 function headOf(boot: Boot, t: I18n, url: URL): string {
   const base = `https://${boot.domain}${boot.path}`;
   const title = escapeHtml(titleOf(boot, t));
-  const description = escapeHtml(t.m.meta.description);
+  const { descriptions } = t.m.meta;
+  const description = escapeHtml(boot.page in descriptions ? descriptions[boot.page as keyof typeof descriptions] : t.m.meta.description);
   // The bare address picks a language by itself, so it is the x-default.
   const canonical = url.searchParams.has("lang") ? `${base}?lang=${boot.lang}` : base;
   // A shared invitation shows the hand of the person who sent it.
@@ -70,6 +96,7 @@ function headOf(boot: Boot, t: I18n, url: URL): string {
     `<meta property="og:image:width" content="1200">`,
     `<meta property="og:image:height" content="630">`,
     `<meta name="twitter:card" content="summary_large_image">`,
+    ...structuredData(boot, t, base, image).map((data) => `<script type="application/ld+json">${toScript({ "@context": "https://schema.org", ...data })}</script>`),
   ].join("\n    ");
 }
 
@@ -106,7 +133,7 @@ export async function renderPage(request: Request, env: Env, ctx: ExecutionConte
   const parts: Record<string, string> = {
     head: headOf(boot, t, url),
     app: renderToString(<App boot={boot} />),
-    boot: `<script type="application/json" id="boot">${JSON.stringify(boot).replace(/</g, "\\u003c")}</script>` +
+    boot: `<script type="application/json" id="boot">${toScript(boot)}</script>` +
       (env.ANALYTICS_TOKEN
         ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${escapeHtml(env.ANALYTICS_TOKEN)}"}'></script>`
         : ""),

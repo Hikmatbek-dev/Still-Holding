@@ -87,6 +87,12 @@ export function AboutPage({ boot, t }: PageProps) {
     <article>
       <h1>{about.title}</h1>
       <Sections sections={about.sections} />
+      <section class="questions">
+        <h2>{about.questions.title}</h2>
+        {about.questions.items.map(({ q, a }) => (
+          <div key={q}><h3>{q}</h3><p>{a}</p></div>
+        ))}
+      </section>
       <section>
         <h2>{about.embed}</h2>
         <p>{about.embedNote}</p>

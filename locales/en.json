@@ -8,10 +8,16 @@
     "description": "One live chain for the whole world. Press Hold on once a day and become its next link. If nobody joins for 60 minutes, it breaks.",
     "chains": "Every chain so far",
     "countries": "Countries",
-    "about": "About",
+    "about": "What is Still Holding?",
     "privacy": "Privacy",
     "hand": "Hand #{position} of Chain #{chain}",
-    "notFound": "Page not found"
+    "notFound": "Page not found",
+    "descriptions": {
+      "chains": "Every chain humanity has held on Still Holding: when it started, how long it lasted, how many hands and countries joined, and where the last hand came from.",
+      "countries": "Which countries are holding the chain on Still Holding: hands today, hands in total and how often each country saved the chain in its last minutes.",
+      "about": "How Still Holding works: one chain for the whole world, one press a day, 60 minutes until it breaks. The rules, the start time and answers to common questions.",
+      "privacy": "What Still Holding stores and what it never does: no accounts, no names, no raw IP addresses. The map shows countries only."
+    }
   },
   "nav": {
     "home": "The chain",
@@ -48,7 +54,12 @@
     "pausedNote": "We stopped the clock because of a technical problem. The deadline is frozen and will continue from the same second.",
     "record": "Longest chain: #{number}, {duration}",
     "recordNow": "This is the longest chain ever.",
-    "offline": "Reconnecting…"
+    "offline": "Reconnecting…",
+    "intro": [
+      "Still Holding is one live chain for all of humanity. Once a day you press Hold on and take the hand of the person before you.",
+      "Every new hand gives the chain another 60 minutes. If nobody joins in time, it breaks for everyone."
+    ],
+    "more": "Rules and questions"
   },
   "hold": {
     "button": "Hold on",
@@ -129,7 +140,36 @@
     ],
     "contact": "Contact: {email}",
     "embed": "Put the live counter on your site",
-    "embedNote": "Copy this line into your page:"
+    "embedNote": "Copy this line into your page:",
+    "questions": {
+      "title": "Questions",
+      "items": [
+        {
+          "q": "What is Still Holding?",
+          "a": "Still Holding is a website with one live chain for the whole world. People join it by pressing a button once a day. If 60 minutes pass without a new person, the chain breaks."
+        },
+        {
+          "q": "When does the first chain start?",
+          "a": "On December 31, 2026 at 10:00 UTC. At that moment it is midnight in Kiritimati, the first place on Earth to enter 2027."
+        },
+        {
+          "q": "What happens when the chain breaks?",
+          "a": "It ends for everyone and stays in the history with its length and number of hands. The next person to press the button starts a new chain from zero."
+        },
+        {
+          "q": "How often can I join?",
+          "a": "Once every 20 hours, so you can come back at about the same time each day."
+        },
+        {
+          "q": "Is it free? Do I need an account?",
+          "a": "It is free, and there is no account and no app to install. You open the site and press the button."
+        },
+        {
+          "q": "What do other people see about me?",
+          "a": "Your country and, if you choose to add it, one letter of your name. The map never shows an exact place."
+        }
+      ]
+    }
   },
   "privacy": {
     "title": "Privacy",
