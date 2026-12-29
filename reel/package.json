@@ -1,0 +1,24 @@
+{
+  "name": "still-holding-reel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "audio": "node scripts/audio.mjs",
+    "studio": "remotion studio",
+    "render": "npm run audio && npm run reel && npm run cover && npm run gif",
+    "reel": "remotion render Reel out/still-holding-reel.mp4 --codec=h264 --crf=17 --pixel-format=yuv420p --audio-bitrate=256k",
+    "cover": "remotion still Cover out/still-holding-cover.png",
+    "gif": "remotion render Tap out/still-holding-tap.gif --codec=gif --every-nth-frame=2 --scale=0.5"
+  },
+  "dependencies": {
+    "@fontsource/inter": "6.0.1",
+    "@remotion/cli": "4.0.552",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.552"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "typescript": "5.9.3"
+  }
+}

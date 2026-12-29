@@ -1,0 +1,5 @@
+node_modules/
+out/
+
+public/bed.wav
+public/voice.wav
