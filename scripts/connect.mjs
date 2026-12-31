@@ -1,12 +1,12 @@
 // Connects the site to the Worker:
-//   npm run connect -- <subdomain>.workers.dev <Turnstile site key> [VAPID public key]
+//   npm run connect -- <subdomain>.workers.dev [Turnstile site key] [VAPID public key]
 // Writes wrangler.toml and turns vercel.json from plain files into a door to the Worker. Nothing here is secret.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const [subdomain = "", siteKey = "", vapid = ""] = process.argv.slice(2);
 const name = subdomain.replace(/^https?:\/\//, "").replace(/\.workers\.dev\/?$/, "").split(".").at(-1);
-if (!/^[a-z0-9-]+$/.test(name) || !/^0x[\w-]{10,}$/.test(siteKey) || (vapid && !/^B[\w-]{86}$/.test(vapid))) {
-  console.error("Usage: npm run connect -- <subdomain>.workers.dev <Turnstile site key, 0x...> [VAPID public key, B...]");
+if (!/^[a-z0-9-]+$/.test(name) || (siteKey && !/^0x[\w-]{10,}$/.test(siteKey)) || (vapid && !/^B[\w-]{86}$/.test(vapid))) {
+  console.error("Usage: npm run connect -- <subdomain>.workers.dev [Turnstile site key, 0x...] [VAPID public key, B...]");
   process.exit(1);
 }
 const origin = `https://still-holding.${name}.workers.dev`;

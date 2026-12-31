@@ -72,7 +72,7 @@ workers_dev = true
 ENVIRONMENT = "production"
 DOMAIN = "still.cdctf.uz"
 # Vercel serves the pages at DOMAIN; browsers reach the chain here. "npm run connect" writes it.
-API_ORIGIN = "https://still-holding.YOUR-SUBDOMAIN.workers.dev"
+API_ORIGIN = ""
 LAUNCH_AT = "2026-12-31T10:00:00Z"
 TURNSTILE_SITE_KEY = ""
 CONTACT_EMAIL = ""

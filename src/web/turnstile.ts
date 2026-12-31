@@ -32,7 +32,7 @@ let settle: { resolve(token: string): void; reject(error: Error): void } | null 
 
 export async function getToken(siteKey: string, element: HTMLElement): Promise<string> {
   const turnstile = await loadTurnstile(siteKey);
-  if (!turnstile) return "dev"; // Only the local dev server accepts this.
+  if (!turnstile) return "dev"; // Accepted only where no site key is set.
   return new Promise((resolve, reject) => {
     settle = { resolve, reject };
     if (widget === null) {
